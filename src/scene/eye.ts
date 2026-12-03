@@ -1,5 +1,6 @@
 ﻿import * as THREE from "three";
 import { createBlink } from "./blink";
+import { quality } from "./quality";
 import { tune } from "./tune";
 
 const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it
@@ -179,7 +180,7 @@ function onLid(t: number, e: number, u: number, v: number): [number, number, num
  * Halo behind it instead of cutting a hard line against the sky.
  */
 function lid(t: number, e: number, upper: boolean, soft: number) {
-  const COLS = 192, ROWS = 14;
+  const COLS = quality.lidColumns, ROWS = 14;
   const positions: number[] = [], colors: number[] = [], index: number[] = [];
   const c = new THREE.Color();
   for (let j = 0; j <= ROWS; j++) {
@@ -231,7 +232,7 @@ export function createEye(sun: THREE.Vector3) {
     uOuter: { value: new THREE.Vector2() },
   };
   const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 128, 96),
+    new THREE.SphereGeometry(1, quality.ballSegments, Math.round(quality.ballSegments * 0.75)),
     new THREE.ShaderMaterial({ uniforms, vertexShader: BALL_VERTEX, fragmentShader: BALL_FRAGMENT }),
   );
   ball.scale.setScalar(BALL_R);
