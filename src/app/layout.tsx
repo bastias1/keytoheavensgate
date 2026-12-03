@@ -6,7 +6,7 @@ const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["l
 
 export const metadata: Metadata = {
   title: "keytoheavensgate",
-  description: "Heavensgate.",
+  description: "keytoheavensgate.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
