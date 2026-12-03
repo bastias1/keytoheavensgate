@@ -1,0 +1,22 @@
+# Heavensgate Front Page
+
+The public artwork at Heavensgate's bare domain. The video service itself has its own glossary in `bastias1/keytoheavensgate-video-web`.
+
+**Front Page**:
+The public page at the bare domain, apart from the app: an artwork carrying only the Heavensgate name, with no way in.
+_Avoid_: Landing page, homepage, splash page
+
+**Gate Script**:
+Heavensgate's own invented alphabet, one symbol per letter, used where text should look cryptic rather than be read.
+_Avoid_: Fantasy font, runes, glyphs
+
+**Ophanim**:
+The Front Page's centrepiece: the Eye with the Bands turning around it.
+_Avoid_: Wheel, gyroscope, object
+
+**Eye**:
+The almond eye at the Ophanim's centre, framed by folded lids, that watches the visitor's cursor.
+
+**Band**:
+One of the white rings turning around the Eye, carved with a phrase in Gate Script.
+_Avoid_: Ring, wheel, carousel
