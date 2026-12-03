@@ -15,5 +15,6 @@ export async function openPanel() {
   gui.add(tune, "fringeOn").name("fringe");
   gui.add(tune, "fringe", 0, 4).name("fringe strength");
   gui.add(tune, "clouds", 0.4, 1.6);
+  gui.add({ copy: () => navigator.clipboard.writeText(JSON.stringify(tune, null, 2)) }, "copy").name("copy settings");
   return gui;
 }
