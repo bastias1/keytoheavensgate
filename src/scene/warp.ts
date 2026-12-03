@@ -10,24 +10,31 @@ uniform float uNear, uFar, uCamZ, uPlane;
 // 1 for what lies behind the eye, 0 well in front of it, easing between so a band crossing the plane bends gradually.
 float behind(vec2 uv) {
   float z = uCamZ + perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);
-  return 1.0 - smoothstep(uPlane - 1.2, uPlane + 1.2, z);
+  return 1.0 - smoothstep(uPlane - 0.6, uPlane + 0.6, z);
 }
 uniform float uAspect, uRadius, uTime, uStrength;
 varying vec2 vUv;
-void main() {
-  vec2 d = vUv - 0.5;
+// How far the content at uv is pushed out of place: a ring round the eye, scaled by how far behind the eye it lies.
+vec2 push(vec2 uv) {
+  vec2 d = uv - 0.5;
   d.x *= uAspect;
   float r = length(d);
   float x = r / uRadius; // 1 at the edge of the eye
   float ring = smoothstep(0.75, 1.15, x) * (1.0 - smoothstep(1.3, 2.9, x));
   float pulse = 0.7 + 0.3 * sin(uTime * 1.1 - x * 5.0);
-  float k = ring * pulse * 0.045 * uStrength * uRadius;
-  vec2 off = (r > 0.0 ? d / r : vec2(0.0)) * k;
-  off.x /= uAspect;
-  off *= behind(vUv) * behind(vUv - off); // and nothing in front gets dragged into the bend
+  vec2 o = (r > 0.0 ? d / r : vec2(0.0)) * ring * pulse * 0.045 * uStrength * uRadius;
+  o.x /= uAspect;
+  return o * behind(uv);
+}
+void main() {
+  // Each pixel looks for the content that lands on it once pushed, not at the push at its own spot (that would
+  // copy a band into the clear space beside it): a few rounds of guessing, each from the last.
+  vec2 s = vUv;
+  for (int i = 0; i < 4; i++) s = vUv - push(s);
+  vec2 off = vUv - s;
   vec3 col = vec3(
     texture2D(tScene, vUv - off * 1.12).r,
-    texture2D(tScene, vUv - off).g,
+    texture2D(tScene, s).g,
     texture2D(tScene, vUv - off * 0.88).b
   );
   gl_FragColor = vec4(col, 1.0);
