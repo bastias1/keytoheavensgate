@@ -24,6 +24,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     return null;
   }
 
+  renderer.setClearAlpha(0); // the front layer must start transparent (the default is opaque without `alpha`)
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -51,8 +52,24 @@ export function startScene(canvas: HTMLCanvasElement) {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
     });
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
-  const warp = createWarp(target);
+  // Two layers, split at the eye: what lies behind it (to be warped) and what lies in front (left alone).
+  const layer = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const back = layer(), front = layer();
+  const warp = createWarp(back, front);
+  renderer.localClippingEnabled = true;
+  const split = 0.6; // world z of the cut; the lids and the ball sit behind it, but belong to the front layer
+  const overlap = 1; // the back reaches this far past the cut, hidden under the front, so the bend never opens a gap
+  const keepBack = [new THREE.Plane(new THREE.Vector3(0, 0, -1), split + overlap)];
+  const keepFront = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -split)];
+  const bandMaterials = new Set<THREE.Material>();
+  bands.group.traverse((o) => o instanceof THREE.Mesh && bandMaterials.add(o.material));
+  const draw = (target: THREE.WebGLRenderTarget, planes: THREE.Plane[], eyeShown: boolean) => {
+    for (const m of bandMaterials) m.clippingPlanes = planes;
+    eye.group.visible = eyeShown;
+    clouds.mesh.visible = !eyeShown;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+  };
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = new THREE.Vector2(); // where the eye wants to look, -1..1 on each axis
@@ -64,14 +81,13 @@ export function startScene(canvas: HTMLCanvasElement) {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    target.setSize(Math.round(w * dpr), Math.round(h * dpr));
+    for (const t of [back, front]) t.setSize(Math.round(w * dpr), Math.round(h * dpr));
     camera.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     camera.position.z = EXTENT / (half * Math.min(1, camera.aspect));
     camera.updateProjectionMatrix();
     clouds.uniforms.uRes.value.set(w * dpr, h * dpr);
     warp.uniforms.uAspect.value = camera.aspect;
-    warp.uniforms.uCamZ.value = camera.position.z;
     warp.uniforms.uRadius.value = EYE_SIZE / (2 * camera.position.z * half);
   };
   const onPointer = (e: PointerEvent) => {
@@ -104,8 +120,8 @@ export function startScene(canvas: HTMLCanvasElement) {
     warp.uniforms.uTime.value = time;
     warp.uniforms.uStrength.value = tune.warp;
 
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
+    draw(back, keepBack, false);
+    draw(front, keepFront, true);
     renderer.setRenderTarget(null);
     renderer.render(warp.scene, warp.camera);
   };
@@ -125,7 +141,8 @@ export function startScene(canvas: HTMLCanvasElement) {
     removeEventListener("resize", resize);
     removeEventListener("pointermove", onPointer);
     removeEventListener("pointerdown", onPointer);
-    target.dispose();
+    back.dispose();
+    front.dispose();
     pmrem.dispose();
     renderer.dispose();
   };
