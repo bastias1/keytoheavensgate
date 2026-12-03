@@ -15,8 +15,12 @@ The Front Page's centrepiece: the Eye with the Bands turning around it.
 _Avoid_: Wheel, gyroscope, object
 
 **Eye**:
-The almond eye at the Ophanim's centre, framed by folded lids, that watches the visitor's cursor.
+The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
 
 **Band**:
 One of the white rings turning around the Eye, carved with a phrase in Gate Script.
 _Avoid_: Ring, wheel, carousel
+
+**Whisper**:
+The text on a Band's inner face, in Gate Script, that keeps changing from one line to the next, unlike the fixed phrase on the Band's outer face.
+_Avoid_: Subtitle, caption, inner text

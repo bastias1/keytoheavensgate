@@ -1,7 +1,8 @@
 ﻿import * as THREE from "three";
+import { tune } from "./tune";
 
-const BEVEL = 0.2; // how far a fold's soft edge swells past its outline
-const OPENING = { w: 1.58, h: 0.88 }; // the front fold's inner almond; the ball shows through it, less BEVEL
+const BEVEL = 0.04; // how far the lid's rounded edge swells past its outline
+const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it, less BEVEL
 
 const BALL_VERTEX = /* glsl */ `
 uniform mat4 uToEye;
@@ -28,6 +29,8 @@ void main() {
 const BALL_FRAGMENT = /* glsl */ `
 uniform vec3 uSun;
 uniform vec2 uOpening;
+uniform float uShine;
+uniform vec2 uOuter;
 varying vec3 vLocal;
 varying vec3 vEye;
 varying vec3 vNormalW;
@@ -58,6 +61,8 @@ float veins(vec3 p) {
 }
 
 void main() {
+  // Only the almond between the lids shows; the rest of the ball is hidden behind them, and beyond them is sky.
+  if (abs(vEye.x) > uOuter.x || abs(vEye.y) > uOuter.y * (1.0 - vEye.x * vEye.x / (uOuter.x * uOuter.x))) discard;
   const float IRIS = 0.45, PUPIL = 0.13;
   vec3 n = normalize(vLocal);
   vec3 vl = normalize(vViewLocal);
@@ -114,51 +119,42 @@ void main() {
   float hs = max(dot(Nr, normalize(L + V)), 0.0);
   float spec = pow(hs, 900.0) * 3.0 + pow(hs, 70.0) * 0.12;
   spec += pow(max(dot(Nr, normalize(normalize(vec3(0.6, 0.25, 1.0)) + V)), 0.0), 1400.0) * 1.6; // a second, smaller light
-  col += spec * wet;
+  col += spec * wet * uShine;
   // The tear line: a thin bright rim of moisture along the lid edge.
   col += smoothstep(0.05, 0.0, abs(lid - 0.03)) * 0.12;
 
   gl_FragColor = vec4(pow(max(col, 0.0), vec3(2.2)), 1.0);
 }`;
 
-/** Fine Gate Script scribbles at all angles, for the lids. */
-function scribbles(lines: string[]) {
-  const S = 1024;
+
+/** Fine skin: soft pores and faint creases, as a bump map. */
+function skin() {
+  const S = 256;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = S;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, S, S);
-  ctx.fillStyle = "rgba(40, 44, 52, 0.5)";
-  let seed = 7;
+  const img = ctx.createImageData(S, S);
+  let seed = 11;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 22; i++) {
-    ctx.save();
-    ctx.translate(rand() * S, rand() * S);
-    ctx.rotate((rand() - 0.5) * 1.6);
-    ctx.font = `${14 + rand() * 18}px "Gate Script"`;
-    ctx.fillText(lines[i % lines.length], 0, 0);
-    ctx.restore();
+  for (let i = 0; i < S * S; i++) {
+    const v = 120 + rand() * 30 + Math.sin((i % S) * 0.35 + Math.floor(i / S) * 0.12) * 12;
+    img.data.set([v, v, v, 255], i * 4);
   }
+  ctx.putImageData(img, 0, 0);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 4;
+  texture.repeat.set(5, 3);
   return texture;
 }
 
-/** [inner w, inner h, outer w, outer h, z, bend] for each fold, front to back. */
-const FOLDS: [number, number, number, number, number, number][] = [
-  [OPENING.w, OPENING.h, 1.95, 1.2, 1.3, 0.45],
-  [1.8, 1.05, 2.4, 1.55, 1.08, 0.6],
-  [2.2, 1.4, 2.8, 1.9, 0.86, 0.8],
-];
-
 /**
- * One fold of a lid: a thick, soft-edged crescent between two pointed arcs, joined by flat edges
- * along y = 0 where the upper and lower lid meet. Bent back to wrap the ball, with faint creases.
+ * One lid: a thin crescent between two pointed arcs, joined by flat edges along y = 0 where the upper
+ * and lower lid meet. It lies on the eyeball's own surface, so turning the eye never opens a gap. The rim
+ * is pink and wet, and the upper lid's edge carries a dark lash line.
  */
-function fold(w: number, h: number, W: number, H: number, bend: number, seed: number) {
+function lid(t: number, upper: boolean) {
+  const { w, h } = OPENING;
+  const W = w + t * 1.3, H = h + t;
   const shape = new THREE.Shape();
   shape.moveTo(-W, 0);
   shape.quadraticCurveTo(0, 2 * H, W, 0);
@@ -166,61 +162,88 @@ function fold(w: number, h: number, W: number, H: number, bend: number, seed: nu
   shape.quadraticCurveTo(0, 2 * h, -w, 0);
   shape.lineTo(-W, 0);
   const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.08,
+    depth: 0.02,
     bevelEnabled: true,
-    bevelThickness: 0.26,
+    bevelThickness: BEVEL,
     bevelSize: BEVEL,
-    bevelSegments: 8,
+    bevelSegments: 6,
     curveSegments: 72,
   });
   const pos = geometry.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i);
-    const wrap = bend * ((x / W) ** 2 * 0.9 + (y / (2.2 * H)) ** 2);
-    const crease = 0.05 * Math.sin(x * 3.1 + seed) * Math.cos(y * 2.6 + seed * 2);
-    pos.setZ(i, pos.getZ(i) - wrap + crease);
+    const rho = Math.min(Math.hypot(x, y), BALL_R * 0.95);
+    pos.setZ(i, pos.getZ(i) + BALL_Z + Math.sqrt(BALL_R * BALL_R - rho * rho) + LIFT);
+    const e = Math.abs(y) - h * (1 - (x * x) / (w * w)) + BEVEL; // 0 at the lid's edge, growing outward
+    c.set(0xf0d2c6).lerp(WET_PINK, THREE.MathUtils.smoothstep(0.09, 0.0, e));
+    if (upper) c.lerp(LASH, 0.7 * THREE.MathUtils.smoothstep(0.035, 0.0, e));
+    c.toArray(colors, i * 3);
   }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
   return geometry;
 }
+const BALL_R = 1.45;
+const BALL_Z = -0.35;
+const LIFT = 0.08; // the lid rests this far above the ball's surface
+const WET_PINK = new THREE.Color(0xd9867f);
+const LASH = new THREE.Color(0x2a1a1a);
 
-export function createEye(lines: string[], sun: THREE.Vector3) {
+export function createEye(sun: THREE.Vector3) {
   const group = new THREE.Group(); // turns a little toward the cursor
   const uniforms = {
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
     uOpening: { value: new THREE.Vector2(OPENING.w - BEVEL, OPENING.h - BEVEL) },
+    uShine: { value: 1 },
+    uOuter: { value: new THREE.Vector2() },
   };
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(1, 128, 96),
     new THREE.ShaderMaterial({ uniforms, vertexShader: BALL_VERTEX, fragmentShader: BALL_FRAGMENT }),
   );
-  ball.scale.setScalar(1.45); // wider than the opening, so no gap shows at its corners
-  ball.position.z = -0.35;
+  ball.scale.setScalar(BALL_R);
+  ball.position.z = BALL_Z;
   ball.onBeforeRender = () => uniforms.uToEye.value.copy(group.matrixWorld).invert();
   group.add(ball);
 
-  const map = scribbles(lines);
-  map.repeat.set(0.22, 0.22);
+  const bump = skin();
   const material = new THREE.MeshPhysicalMaterial({
-    map,
-    roughness: 0.72,
-    sheen: 0.6,
-    sheenRoughness: 0.55,
-    sheenColor: new THREE.Color(0xffffff),
+    vertexColors: true,
+    bumpMap: bump,
+    bumpScale: 0.6,
+    roughness: 0.55,
+    sheen: 0.5,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color(0xffd9cc),
   });
-  // Upper and lower lids, each a stack of folds stepping back and out, every fold turned slightly.
-  // All sit in front of the ball, so it never cuts through a fold's inner wall.
-  FOLDS.forEach(([w, h, W, H, z, bend], i) => {
-    for (const side of [1, -1]) {
-      const lower = side < 0;
-      const k = lower ? 0.85 : 1; // the lower lid is a little shallower
-      const mesh = new THREE.Mesh(fold(w, h, W, H * k, bend, i * 1.7 + (lower ? 4 : 0)), material);
-      mesh.scale.y = side;
-      mesh.position.z = z - (lower ? 0.03 : 0);
-      mesh.rotation.z = (i % 2 ? -1 : 1) * 0.025 * i * side;
-      group.add(mesh);
-    }
+  const lids = [1, -1].map((side) => {
+    const mesh = new THREE.Mesh(undefined, material);
+    mesh.scale.y = side; // the lower lid mirrors the upper
+    group.add(mesh);
+    return mesh;
   });
-  return { group, ball };
+  let built = -1;
+  /** Rebuilds the lids when their thickness changes. The lower lid is a little thinner. */
+  const setLid = (t: number) => {
+    if (t === built) return;
+    built = t;
+    lids.forEach((mesh, i) => {
+      mesh.geometry.dispose();
+      mesh.geometry = lid(i ? t * 0.8 : t, i === 0);
+    });
+  };
+  setLid(tune.lid);
+  return {
+    group,
+    ball,
+    update() {
+      setLid(tune.lid);
+      uniforms.uShine.value = tune.shine;
+      const t = tune.lid * 0.8 - 0.02; // inside the thinner (lower) lid's outer edge, so neither lid shows a gap
+      uniforms.uOuter.value.set(OPENING.w + t * 1.3, OPENING.h + t);
+    },
+  };
 }

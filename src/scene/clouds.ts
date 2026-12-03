@@ -4,7 +4,7 @@ import * as THREE from "three";
 // Drawn first, at the far plane, behind everything.
 const FRAGMENT = /* glsl */ `
 uniform vec2 uRes;
-uniform float uTime;
+uniform float uTime, uDensity;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -31,7 +31,7 @@ void main() {
     float f = fract(t + fi / float(LAYERS));
     vec2 q = p * mix(3.2, 0.55, f) + vec2(fi * 7.3, fi * 3.1) + vec2(uTime * 0.01, 0.0);
     float d = fbm(q);
-    float cover = smoothstep(0.36, 0.62, d);
+    float cover = smoothstep(0.36, 0.62, d + (uDensity - 1.0) * 0.12);
     // Light from above-left: a cloud is brighter where its density falls away toward the light.
     float lit = clamp(0.55 + (d - fbm(q + vec2(-0.06, 0.09))) * 6.0, 0.0, 1.0);
     vec3 cloud = mix(vec3(0.70, 0.76, 0.84), vec3(1.0), lit);
@@ -44,7 +44,7 @@ void main() {
 
 export function createClouds() {
   const material = new THREE.ShaderMaterial({
-    uniforms: { uRes: { value: new THREE.Vector2() }, uTime: { value: 0 } },
+    uniforms: { uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uDensity: { value: 1 } },
     vertexShader: "void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }",
     fragmentShader: FRAGMENT,
     depthWrite: false,

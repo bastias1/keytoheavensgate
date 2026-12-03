@@ -16,12 +16,13 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 - **Clouds** (`clouds.ts`): the viewer is inside the clouds. Five layers of soft white cloud swell outward past the viewer; the video site's blue shows through the gaps. Background only, never the focus.
 - **Eye** (`eye.ts`):
-  - Lids: three thick, soft-edged folds per lid, stepping back and out, meeting in a crease at the pointed corners. Matte white with a cloth sheen, faint Gate Script scribbles.
+  - Lids: one thin lid above and one below, each a crescent of pale skin lying on the eyeball's own surface (so turning the eye never opens a gap), with a pink wet rim, a dark lash line on the upper edge and fine pores. Their thickness is tunable. The ball is cut away outside the lids, so the eye is an almond in the sky.
   - Eyeball: veined sclera, a fibrous blue iris seen through a bulging cornea (it shifts slightly with the view), a pupil the iris fades into, wet highlights, a lid shadow and pink corners drawn in the shader.
   - Follows the cursor (the ball turns more than the lids); on touch it looks toward the last tap; after 3 s idle it drifts on its own.
-- **Bands** (`bands.ts`): five white bands with no edges, each tilted on its own axis and turning at its own speed. Each carries one phrase in Gate Script, carved in (a bump map) and filled with near-black ink.
-- **Warp** (`warp.ts`): a final pass bends the rendered scene in a ring around the eye, with a slight colour fringe and a slow pulse running outward. Subtle.
-- **Shadows**: soft shadows from one sun light between the lid folds and the bands. The eyeball's own shader draws its lid shadow instead.
+- **Bands** (`bands.ts`): five white bands with no edges, each tilted on its own axis and turning at its own speed; the tilt also drifts round the eye. Each carries one phrase in Gate Script on its outer face, carved in (a bump map) and filled with near-black ink, and a **Whisper** on its inner face: lines that morph into one another (every symbol flickers through random ones, left to right, then settles), each band out of step with the others.
+- **Warp** (`warp.ts`): a final pass bends the rendered scene in a ring around the eye, with a slight colour fringe and a pulse running outward. Deliberately strong for now (strength 3.5), so the effect is easy to see; tune it.
+- **Shadows**: soft shadows from one sun light between the lids and the bands. The eyeball's own shader draws its lid shadow instead.
+- **Tuning** (`panel.ts`, `tune.ts`): `?tune` in `next dev` opens sliders for band count, spin, drift, Whisper speed, eye shine, lid thickness, warp strength and cloud density. `lil-gui` is a devDependency and is imported only in dev; the production bundle does not contain it.
 - **Without WebGL** (or a software renderer, refused via `failIfMajorPerformanceCaveat`): `public/still.webp`, a frame of the scene, over a CSS gradient. It also shows while the scene loads.
 
 ## Title (`src/components/title.tsx`)
@@ -42,7 +43,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Open
 
-- The band phrases (`PHRASES` in `src/scene/bands.ts`) still need the user's approval. The current drafts: two paraphrases of Ezekiel 1, "a wheel within a wheel", "nothing passes the gate unseen", "key to heavens gate".
+- The band phrases (`PHRASES` and the Whisper lines `WHISPERS` in `src/scene/bands.ts`) still need the user's approval. The current drafts: paraphrases of Ezekiel 1, "a wheel within a wheel", "nothing passes the gate unseen", "key to heavens gate".
 - Vercel project and the Cloudflare record are not set up yet.
 - Reduced motion is in the code but untested.
 - The taste skill's checks need Chrome or Edge; neither is installed on the dev machine.

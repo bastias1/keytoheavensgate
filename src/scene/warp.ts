@@ -4,7 +4,7 @@ import * as THREE from "three";
 // with a slight colour fringe and a slow pulse running outward.
 const FRAGMENT = /* glsl */ `
 uniform sampler2D tScene;
-uniform float uAspect, uRadius, uTime;
+uniform float uAspect, uRadius, uTime, uStrength;
 varying vec2 vUv;
 void main() {
   vec2 d = vUv - 0.5;
@@ -13,7 +13,7 @@ void main() {
   float x = r / uRadius; // 1 at the edge of the eye
   float ring = smoothstep(0.75, 1.15, x) * (1.0 - smoothstep(1.3, 2.9, x));
   float pulse = 0.7 + 0.3 * sin(uTime * 1.1 - x * 5.0);
-  float k = ring * pulse * 0.045 * uRadius;
+  float k = ring * pulse * 0.045 * uStrength * uRadius;
   vec2 off = (r > 0.0 ? d / r : vec2(0.0)) * k;
   off.x /= uAspect;
   vec3 col = vec3(
@@ -32,6 +32,7 @@ export function createWarp(target: THREE.WebGLRenderTarget) {
       uAspect: { value: 1 },
       uRadius: { value: 0.2 },
       uTime: { value: 0 },
+      uStrength: { value: 1 },
     },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: FRAGMENT,

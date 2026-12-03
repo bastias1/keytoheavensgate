@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { createBands, PHRASES } from "./bands";
+import { createBands } from "./bands";
 import { createClouds } from "./clouds";
 import { createEye } from "./eye";
+import { openPanel } from "./panel";
+import { tune } from "./tune";
 import { createWarp } from "./warp";
 
 const FOV = 40;
@@ -28,7 +30,7 @@ export function startScene(canvas: HTMLCanvasElement) {
   scene.environmentIntensity = 0.55;
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-4, 6, 5);
-  // Soft shadows give the lid folds and the bands their depth.
+  // Soft shadows give the lids and the bands their depth.
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.castShadow = true;
@@ -41,7 +43,7 @@ export function startScene(canvas: HTMLCanvasElement) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   const clouds = createClouds();
-  const eye = createEye(PHRASES, sun.position);
+  const eye = createEye(sun.position);
   const bands = createBands();
   scene.add(clouds.mesh, eye.group, bands.group);
   for (const g of [eye.group, bands.group])
@@ -94,9 +96,12 @@ export function startScene(canvas: HTMLCanvasElement) {
     eye.ball.rotation.set(-look.y * 0.32, look.x * 0.5, 0);
     eye.group.rotation.set(-look.y * 0.12, look.x * 0.18, 0);
 
-    bands.update(time);
+    eye.update();
+    bands.update(still.matches ? 0 : dt);
     clouds.uniforms.uTime.value = time;
+    clouds.uniforms.uDensity.value = tune.clouds;
     warp.uniforms.uTime.value = time;
+    warp.uniforms.uStrength.value = tune.warp;
 
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
@@ -104,12 +109,17 @@ export function startScene(canvas: HTMLCanvasElement) {
     renderer.render(warp.scene, warp.camera);
   };
 
+  let panel: { destroy(): void } | null = null;
+  let stopped = false;
+  openPanel().then((p) => (stopped ? p?.destroy() : (panel = p)));
   resize();
   frame = requestAnimationFrame(tick);
   addEventListener("resize", resize);
   addEventListener("pointermove", onPointer, { passive: true });
   addEventListener("pointerdown", onPointer, { passive: true });
   return () => {
+    stopped = true;
+    panel?.destroy();
     cancelAnimationFrame(frame);
     removeEventListener("resize", resize);
     removeEventListener("pointermove", onPointer);
