@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { tune } from "./tune";
+import { LENS_GLSL, lens } from "./warp";
 
 // Each band's outer face carries Whispers too, carved into the white and filled with near-black ink; its own phrase is one of the lines.
 export const PHRASES = [
@@ -10,7 +11,7 @@ export const PHRASES = [
   "key to heavens gate",
 ];
 
-// A Whisper is lines in Gate Script that morph into one another, one band out of step with the next.
+// A Whisper is lines in Gate Script that change into one another, symbol by symbol, one band out of step with the next.
 const WHISPERS = [
   ["i saw visions of god", "a whirlwind out of the north", "a fire infolding itself", "amber in the midst of fire"],
   ["their rings were dreadful", "high above the earth", "the likeness of a throne", "as the colour of beryl"],
@@ -18,24 +19,13 @@ const WHISPERS = [
   ["four faces and four wings", "the spirit of life was in them", "lightning went forth", "as a flash of fire"],
   ["the heavens were opened", "the gate looks both ways", "keep what is behind it", "the eye never closes"],
 ];
-const HOLD = 3.2; // seconds a line holds before it morphs
-const STAGGER = 0.05; // seconds between one symbol starting to morph and the next
-const FLICKER = 0.45; // seconds each symbol flickers before it settles
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
+const HOLD = 3.2; // seconds a line holds before it changes
+const SWEEP = 0.07; // seconds between one symbol changing and the next, so the change runs from the start of the line to its end
 
-/** Line `from` turning into `to`, `t` seconds in: each symbol flickers through random ones, left to right, then settles. */
-function morph(from: string, to: string, t: number, salt: number) {
-  let out = "";
-  for (let i = 0; i < to.length; i++) {
-    const start = i * STAGGER;
-    if (t < start) out += from[i];
-    else if (t >= start + FLICKER || to[i] === " ") out += to[i];
-    else {
-      const r = Math.abs(Math.sin((i + 1) * 12.9898 + Math.floor(t * 16) * 78.233 + salt) * 43758.5453) % 1;
-      out += ALPHABET[Math.floor(r * 26)];
-    }
-  }
-  return out;
+/** Line `from` turning into `to`, `t` seconds in: the symbols change one after another, left to right. */
+function morph(from: string, to: string, t: number) {
+  const n = Math.min(to.length, Math.floor(t / SWEEP));
+  return to.slice(0, n) + from.slice(n);
 }
 
 /** radius, width, spin (rad/s; the sign is the direction), tilt of the band's axis */
@@ -49,7 +39,7 @@ const BANDS: [number, number, number, [number, number, number]][] = [
 const THICK = 0.09;
 
 /** The Whisper's texture: the current line repeated round the band, redrawn only when it changes. */
-function whisper(lines: string[], radius: number, width: number, salt: number, H: number, maxW: number, mirror: boolean) {
+function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean) {
   const L = Math.max(...lines.map((l) => l.length));
   const pool = lines.map((l) => l.padEnd(L)); // equal lengths, so every symbol has a partner to morph into
   const W = Math.min(maxW, Math.round((H * (2 * Math.PI * radius)) / width));
@@ -83,24 +73,44 @@ function whisper(lines: string[], radius: number, width: number, salt: number, H
     map,
     /** `clock` is Whisper seconds since the start. */
     update(clock: number) {
-      const cycle = HOLD + L * STAGGER + FLICKER;
+      const cycle = HOLD + L * SWEEP;
       const n = Math.floor(clock / cycle), t = clock - n * cycle;
       const from = pool[n % pool.length], to = pool[(n + 1) % pool.length];
-      draw(t < HOLD ? from : morph(from, to, t - HOLD, salt));
+      draw(t < HOLD ? from : morph(from, to, t - HOLD));
     },
   };
 }
 
-function band(text: string, radius: number, width: number, lines: string[], salt: number) {
-  const inner = whisper(lines, radius, width, salt, 96, 4096, true);
-  const outer = whisper([text, ...lines.slice().reverse()], radius, width, salt + 3, 160, 8192, false);
-  const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5 });
-  const plain = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide });
+/** Bends a band's vertices in the lens, by how far behind the eye they lie (nothing in front of z 0.6 moves). */
+function bend<T extends THREE.Material>(m: T) {
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, lens);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+${LENS_GLSL}`)
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+  float wz = (modelMatrix * vec4(transformed, 1.0)).z;
+  vec2 np = gl_Position.xy / gl_Position.w * 0.5;
+  np.x *= uLensAspect;
+  vec2 push = lensPush(np) * (1.0 - smoothstep(-0.6, 0.6, wz));
+  gl_Position.xy += vec2(push.x / uLensAspect, push.y) * 2.0 * gl_Position.w;`,
+      );
+  };
+  return m;
+}
+
+function band(text: string, radius: number, width: number, lines: string[]) {
+  const inner = whisper(lines, radius, width, 96, 4096, true);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 160, 8192, false);
+  const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5 }));
+  const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
   const g = new THREE.Group();
   const seg = 256;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
   const inside = new THREE.CylinderGeometry(radius - THICK, radius - THICK, width, seg, 1, true);
-  const whispers = new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide });
+  const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide }));
   g.add(new THREE.Mesh(inside, whispers));
   for (const y of [-width / 2, width / 2]) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(radius - THICK, radius, seg), plain);
@@ -118,7 +128,7 @@ export function createBands() {
   const spinners = BANDS.map(([radius, width, speed, tilt], i) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
-    const { group: ring, whispers: w } = band(PHRASES[i], radius, width, WHISPERS[i], i * 7.1);
+    const { group: ring, whispers: w } = band(PHRASES[i], radius, width, WHISPERS[i]);
     pivot.add(ring);
     group.add(pivot);
     return { pivot, ring, w, speed, tilt };
