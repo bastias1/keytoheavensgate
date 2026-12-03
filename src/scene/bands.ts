@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { tune } from "./tune";
 
-// Each band carries one phrase in Gate Script, carved into the white and filled with near-black ink.
+// Each band's outer face carries Whispers too, carved into the white and filled with near-black ink; its own phrase is one of the lines.
 export const PHRASES = [
   "the wheels were full of eyes round about",
   "a wheel within a wheel",
@@ -10,7 +10,7 @@ export const PHRASES = [
   "key to heavens gate",
 ];
 
-// Each band also has a Whisper on its inner face: lines that morph into one another, one band out of step with the next.
+// A Whisper is lines in Gate Script that morph into one another, one band out of step with the next.
 const WHISPERS = [
   ["i saw visions of god", "a whirlwind out of the north", "a fire infolding itself", "amber in the midst of fire"],
   ["their rings were dreadful", "high above the earth", "the likeness of a throne", "as the colour of beryl"],
@@ -48,46 +48,11 @@ const BANDS: [number, number, number, [number, number, number]][] = [
 ];
 const THICK = 0.09;
 
-/** The phrase repeated round the band: ink for the colour map, a softened copy for the carving's depth. */
-function carving(text: string, radius: number, width: number) {
-  const H = 160;
-  const W = Math.min(8192, Math.round((H * (2 * Math.PI * radius)) / width));
-  const draw = (blur: number) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, W, H);
-    ctx.font = `${H * 0.5}px "Gate Script"`;
-    ctx.textBaseline = "middle";
-    const unit = `${text} - `;
-    const step = ctx.measureText(unit).width;
-    const copies = Math.max(1, Math.round(W / step));
-    ctx.save();
-    ctx.scale(W / (copies * step), 1); // a whole number of copies, so the seam doesn't show
-    ctx.filter = blur ? `blur(${blur}px)` : "none";
-    ctx.fillStyle = blur ? "#000" : "#17191c";
-    for (let i = 0; i < copies; i++) ctx.fillText(unit, i * step, H / 2 + H * 0.06);
-    ctx.restore();
-    return canvas;
-  };
-  const map = new THREE.CanvasTexture(draw(0));
-  map.colorSpace = THREE.SRGBColorSpace;
-  const bump = new THREE.CanvasTexture(draw(2));
-  for (const t of [map, bump]) {
-    t.wrapS = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-  }
-  return { map, bump };
-}
-
 /** The Whisper's texture: the current line repeated round the band, redrawn only when it changes. */
-function whisper(lines: string[], radius: number, width: number, salt: number) {
+function whisper(lines: string[], radius: number, width: number, salt: number, H: number, maxW: number, mirror: boolean) {
   const L = Math.max(...lines.map((l) => l.length));
   const pool = lines.map((l) => l.padEnd(L)); // equal lengths, so every symbol has a partner to morph into
-  const H = 96;
-  const W = Math.min(4096, Math.round((H * (2 * Math.PI * radius)) / width));
+  const W = Math.min(maxW, Math.round((H * (2 * Math.PI * radius)) / width));
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -99,7 +64,7 @@ function whisper(lines: string[], radius: number, width: number, salt: number) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
-  map.repeat.x = -1; // seen from inside, the cylinder's texture would read mirrored
+  if (mirror) map.repeat.x = -1; // seen from inside, the cylinder's texture would read mirrored
   map.anisotropy = 8;
   let shown = "";
   const draw = (text: string) => {
@@ -127,9 +92,9 @@ function whisper(lines: string[], radius: number, width: number, salt: number) {
 }
 
 function band(text: string, radius: number, width: number, lines: string[], salt: number) {
-  const { map, bump } = carving(text, radius, width);
-  const inner = whisper(lines, radius, width, salt);
-  const face = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3, roughness: 0.5 });
+  const inner = whisper(lines, radius, width, salt, 96, 4096, true);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, salt + 3, 160, 8192, false);
+  const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5 });
   const plain = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide });
   const g = new THREE.Group();
   const seg = 256;
@@ -143,7 +108,7 @@ function band(text: string, radius: number, width: number, lines: string[], salt
     rim.position.y = y;
     g.add(rim);
   }
-  return { group: g, whisper: inner };
+  return { group: g, whispers: [inner, outer] };
 }
 
 export function createBands() {
@@ -153,7 +118,7 @@ export function createBands() {
   const spinners = BANDS.map(([radius, width, speed, tilt], i) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
-    const { group: ring, whisper: w } = band(PHRASES[i], radius, width, WHISPERS[i], i * 7.1);
+    const { group: ring, whispers: w } = band(PHRASES[i], radius, width, WHISPERS[i], i * 7.1);
     pivot.add(ring);
     group.add(pivot);
     return { pivot, ring, w, speed, tilt };
@@ -171,7 +136,8 @@ export function createBands() {
         ring.rotation.y = spinT * speed;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
-        w.update(whisperT + i * 1.7);
+        w[0].update(whisperT + i * 1.7);
+        w[1].update(whisperT + i * 1.7 + 2.3);
       });
     },
   };

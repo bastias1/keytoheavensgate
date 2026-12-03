@@ -24,7 +24,7 @@ void main() {
   float k = ring * pulse * 0.045 * uStrength * uRadius;
   vec2 off = (r > 0.0 ? d / r : vec2(0.0)) * k;
   off.x /= uAspect;
-  off *= behind(vUv);
+  off *= behind(vUv) * behind(vUv - off); // and nothing in front gets dragged into the bend
   vec3 col = vec3(
     texture2D(tScene, vUv - off * 1.12).r,
     texture2D(tScene, vUv - off).g,
