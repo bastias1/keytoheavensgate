@@ -24,6 +24,7 @@ export const tune = {
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
   query: "solid", // the Lost Page's Query: "solid" (a white "?") or "eye" (the Eye with a "?" pupil), on test
+  queryText: "?", // what the Query reads: "?" or "404"
   querySize: 1.5, // the solid "?": its height scale
   queryThick: 0.17, // its stroke radius
   queryCurve: 1, // how wide its hook is

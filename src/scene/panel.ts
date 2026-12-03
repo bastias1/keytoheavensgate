@@ -33,6 +33,7 @@ export async function openPanel(lost: boolean) {
   if (lost) {
     const query = gui.addFolder("query");
     query.add(tune, "query", ["solid", "eye"]).name("query");
+    query.add(tune, "queryText", ["?", "404"]).name("text");
     query.add(tune, "querySize", 0.5, 3).name("size");
     query.add(tune, "queryThick", 0.05, 0.4).name("thickness");
     query.add(tune, "queryCurve", 0.5, 1.6).name("curve");

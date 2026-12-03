@@ -16,10 +16,10 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 
 ## Query (two versions, to test)
 
-`?tune` has a Query switch: **solid** or **eye**, starting on solid. Once the user picks one, the other is deleted, code and all.
+`?tune` has a Query switch: **solid** or **eye**, starting on solid, and a **text** switch: **?** or **404**. Both come from one set of strokes (`glyph` in `src/scene/query.ts`): "?" is a curved hook, stem and dot; "404" is straight-stroked fours round an oval nought. Any other text would need a font's outlines (the page only has Instrument Sans as WOFF2, which nothing installed can read), so it isn't offered. Once the user picks one, the other is deleted, code and all.
 
-- **Solid**: a "?" made of a smooth tube with a ball for the dot, matte white like the Bands, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. It doesn't blink. Under reduced motion it only follows the cursor. `?tune`: size, thickness, curve, colour.
-- **Eye**: the Front Page's Eye with a dark "?" pupil in the round iris, upright as the Eye turns. `?tune`: the pupil's colour. Everything else is the Eye as it is, blinking and following the cursor included.
+- **Solid**: the strokes as tubes with rounded ends and balls for dots, matte white like the Bands, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. It doesn't blink. Under reduced motion it only follows the cursor. `?tune`: size, thickness, curve, colour.
+- **Eye**: the Front Page's Eye with the strokes drawn dark across the round iris as its pupil (a mask texture, shrunk to fit inside the iris), upright as the Eye turns. `?tune`: the pupil's colour. Everything else is the Eye as it is, blinking and following the cursor included.
 - Both: the Halo behind it and the sky bending around it, as on the Front Page.
 
 ## Bands
