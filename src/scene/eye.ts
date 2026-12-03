@@ -1,4 +1,5 @@
 ﻿import * as THREE from "three";
+import { createBlink } from "./blink";
 import { tune } from "./tune";
 
 const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it
@@ -28,6 +29,7 @@ void main() {
 const BALL_FRAGMENT = /* glsl */ `
 uniform vec3 uSun;
 uniform vec2 uOpening;
+uniform vec2 uLids; // the lids' edges at the centre: the upper one's height, the lower one's (they move as the eye blinks)
 uniform float uShine;
 uniform vec2 uOuter;
 varying vec3 vLocal;
@@ -103,7 +105,8 @@ void main() {
   col *= 0.7 + 0.34 * max(dot(N, L), 0.0);
 
   // The lids: a shadow where they meet the ball, pink caruncle in the corners.
-  float lid = uOpening.y * (1.0 - (vEye.x * vEye.x) / (uOpening.x * uOpening.x)) - abs(vEye.y);
+  float q = 1.0 - (vEye.x * vEye.x) / (uOpening.x * uOpening.x);
+  float lid = min(uLids.x * q - vEye.y, vEye.y - uLids.y * q);
   col *= mix(0.28, 1.0, smoothstep(-0.02, 0.3, lid));
   col = mix(col, vec3(0.85, 0.52, 0.52), smoothstep(0.6, 0.95, abs(vEye.x) / uOpening.x) * 0.55);
 
@@ -146,53 +149,76 @@ function skin() {
   return texture;
 }
 
+const BALL_R = 1.45;
+const BALL_Z = -0.35;
+const WET_PINK = new THREE.Color(0xd9867f);
+const LASH = new THREE.Color(0x2a1a1a);
+const { lerp, smoothstep } = THREE.MathUtils;
+
 /**
- * One lid: a thin crescent between two pointed arcs, meeting the other lid at the corners. It is a fine
- * grid (columns along the lid, rows across it) lying on the eyeball's own surface, so turning the eye never
- * opens a gap and no long flat triangles show. The edge is rounded, the rim pink and wet, and the upper
- * lid's edge carries a dark lash line.
+ * A point on a lid `t` thick whose edge stands `e` above the centre (less while it blinks). `u` runs along the lid,
+ * -1 to 1 corner to corner; `v` across it, 0 at the edge to 1 at the outer border. The lid lies on the eyeball's own
+ * surface, so turning the eye never opens a gap, with a rounded edge that eases back out.
  */
-function lid(t: number, upper: boolean) {
+function onLid(t: number, e: number, u: number, v: number): [number, number, number] {
   const { w, h } = OPENING;
-  const W = w + t * 1.3, H = h + t;
+  const q = 1 - u * u;
+  const x = lerp(w, w + t * 1.3, v) * u;
+  const y = lerp(e, h + t, v) * q;
+  // Follow the ball, easing off just inside the corners so the lid flattens without a kink.
+  const rho = Math.hypot(x, y);
+  const rc = rho < 1.2 ? rho : 1.2 + 0.18 * Math.tanh((rho - 1.2) / 0.18);
+  const swell = 0.015 + 0.06 * Math.sin(Math.min(v / 0.3, 1) * Math.PI / 2);
+  return [x, y, BALL_Z + Math.sqrt(BALL_R * BALL_R - rc * rc) + swell * (1 - 0.6 * smoothstep(v, 0.7, 1))];
+}
+
+/**
+ * One lid: a thin crescent between two pointed arcs, meeting the other lid at the corners. It is a fine grid
+ * (columns along the lid, rows across it), so no long flat triangles show. The rim is pink and wet, and the upper
+ * lid's edge carries a dark lash line. The outer `soft` share of the lid fades out, so its border blurs into the
+ * Halo behind it instead of cutting a hard line against the sky.
+ */
+function lid(t: number, e: number, upper: boolean, soft: number) {
   const COLS = 192, ROWS = 14;
   const positions: number[] = [], colors: number[] = [], index: number[] = [];
   const c = new THREE.Color();
   for (let j = 0; j <= ROWS; j++) {
-    const v = j / ROWS; // 0 at the lid's edge, 1 at its outer border
+    const v = j / ROWS;
     for (let i = 0; i <= COLS; i++) {
-      const u = (i / COLS) * 2 - 1;
-      const q = 1 - u * u;
-      const x = THREE.MathUtils.lerp(w, W, v) * u;
-      const y = THREE.MathUtils.lerp(h, H, v) * q;
-      // Follow the ball, easing off just inside the corners so the lid flattens without a kink.
-      const rho = Math.hypot(x, y);
-      const rc = rho < 1.2 ? rho : 1.2 + 0.18 * Math.tanh((rho - 1.2) / 0.18);
-      const swell = 0.015 + 0.06 * Math.sin(Math.min(v / 0.3, 1) * Math.PI / 2); // a rounded edge, easing back out
-      const z = BALL_Z + Math.sqrt(BALL_R * BALL_R - rc * rc) + swell * (1 - 0.6 * THREE.MathUtils.smoothstep(v, 0.7, 1));
-      positions.push(x, y, z);
-      c.set(0xf0d2c6).lerp(WET_PINK, (1 - THREE.MathUtils.smoothstep(v, 0.02, 0.3)));
-      if (upper) c.lerp(LASH, 0.7 * (1 - THREE.MathUtils.smoothstep(v, 0.01, 0.14)));
-      colors.push(c.r, c.g, c.b);
+      positions.push(...onLid(t, e, (i / COLS) * 2 - 1, v));
+      c.set(0xf0d2c6).lerp(WET_PINK, 1 - smoothstep(v, 0.02, 0.3));
+      if (upper) c.lerp(LASH, 0.7 * (1 - smoothstep(v, 0.01, 0.14)));
+      colors.push(c.r, c.g, c.b, soft > 0 ? 1 - smoothstep(v, 1 - soft, 1) : 1);
     }
   }
   for (let j = 0; j < ROWS; j++)
     for (let i = 0; i < COLS; i++) {
-      const a = j * (COLS + 1) + i, b = a + 1, d = a + COLS + 1, e = d + 1;
-      index.push(a, b, e, a, e, d);
+      const a = j * (COLS + 1) + i, b = a + 1, d = a + COLS + 1, f = d + 1;
+      index.push(a, b, f, a, f, d);
     }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(positions.filter((_, k) => k % 3 < 2), 2)); // for the skin bump
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
-const BALL_R = 1.45;
-const BALL_Z = -0.35;
-const WET_PINK = new THREE.Color(0xd9867f);
-const LASH = new THREE.Color(0x2a1a1a);
+
+// The Halo: soft light behind the almond, wider than tall, a bright core and a long faint tail, breathing with the warp.
+const HALO_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform float uStrength, uTime;
+varying vec2 vUv;
+void main() {
+  vec2 p = (vUv - 0.5) * 4.0;
+  float r = length(p);
+  p.y *= 1.7;
+  float d = length(p);
+  float g = exp(-d * d * 1.2) + 0.35 * exp(-d * 1.4);
+  g *= (0.88 + 0.12 * sin(uTime * 0.9)) * smoothstep(2.0, 1.5, r);
+  gl_FragColor = vec4(uColor * g * uStrength, 1.0);
+}`;
 
 export function createEye(sun: THREE.Vector3) {
   const group = new THREE.Group(); // turns a little toward the cursor
@@ -200,6 +226,7 @@ export function createEye(sun: THREE.Vector3) {
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
     uOpening: { value: new THREE.Vector2(OPENING.w, OPENING.h) },
+    uLids: { value: new THREE.Vector2(OPENING.h, -OPENING.h) },
     uShine: { value: 1 },
     uOuter: { value: new THREE.Vector2() },
   };
@@ -228,25 +255,56 @@ export function createEye(sun: THREE.Vector3) {
     group.add(mesh);
     return mesh;
   });
-  let built = -1;
-  /** Rebuilds the lids when their thickness changes. The lower lid is a little thinner. */
-  const setLid = (t: number) => {
-    if (t === built) return;
-    built = t;
-    lids.forEach((mesh, i) => {
-      mesh.geometry.dispose();
-      mesh.geometry = lid(i ? t * 0.8 : t, i === 0);
-    });
-  };
-  setLid(tune.lid);
+
+  // Not in `group`: the Halo neither turns with the eye nor casts a shadow.
+  const haloUniforms = { uColor: { value: new THREE.Color() }, uStrength: { value: 1 }, uTime: { value: 0 } };
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(8, 8),
+    new THREE.ShaderMaterial({
+      uniforms: haloUniforms,
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: HALO_FRAGMENT,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  halo.position.z = BALL_Z - BALL_R - 0.1; // just behind the ball
+
+  const blink = createBlink();
+  let built = "";
   return {
     group,
     ball,
-    update() {
-      setLid(tune.lid);
+    halo,
+    /** `dt` is zero under reduced motion, which stops the blinking. */
+    update(dt: number, time: number) {
+      // Blinking: the lids close toward a line just below the centre, overlapping a little there so no slit shows.
+      const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;
+      const meet = -0.25 * OPENING.h;
+      const top = lerp(OPENING.h, meet - 0.02, shutBy), bottom = lerp(-OPENING.h, meet + 0.02, shutBy);
+      uniforms.uLids.value.set(top, bottom);
+      // The lids are rebuilt only when their thickness, edges or blur change. The lower lid is a little thinner.
+      const soft = tune.haloEdgeOn ? tune.haloEdge : 0;
+      const key = [tune.lid, top, bottom, soft].join();
+      if (key !== built) {
+        built = key;
+        material.transparent = soft > 0;
+        material.needsUpdate = true;
+        lids.forEach((mesh, i) => {
+          mesh.geometry.dispose();
+          mesh.geometry = lid(i ? tune.lid * 0.8 : tune.lid, i ? -bottom : top, i === 0, soft);
+        });
+      }
       uniforms.uShine.value = tune.shine;
-      const t = tune.lid * 0.8 - 0.02; // inside the thinner (lower) lid's outer edge, so neither lid shows a gap
+      // The ball ends under the thinner (lower) lid, where it is still solid, so no gap and no ball shows through the blur.
+      const t = Math.max(0.005, tune.lid * 0.8 * (1 - soft) - 0.02);
       uniforms.uOuter.value.set(OPENING.w + t * 1.3, OPENING.h + t);
+      halo.visible = tune.haloOn;
+      halo.scale.set(tune.haloSize, tune.haloSize, 1);
+      haloUniforms.uColor.value.set(tune.glowColor);
+      haloUniforms.uStrength.value = tune.halo;
+      haloUniforms.uTime.value = time;
     },
   };
 }

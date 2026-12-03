@@ -17,9 +17,17 @@ _Avoid_: Wheel, gyroscope, object
 **Eye**:
 The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
 
+**Halo**:
+The soft light behind the Eye, spilling past its lids into the sky, blurring the lids' outer edges into it.
+_Avoid_: Aura, bloom
+
 **Band**:
-One of the white rings turning around the Eye, carved with a phrase in Gate Script.
+One of the white rings turning around the Eye, carved with a phrase in Gate Script. They turn in two groups: the outer Bands, and a smaller inner group close to the Eye.
 _Avoid_: Ring, wheel, carousel
+
+**Whisper glow**:
+The gold light a Whisper's symbols give off as they change, running along the line behind the change and cooling back to ink.
+_Avoid_: Highlight, flash
 
 **Whisper**:
 The text on a Band's inner face, in Gate Script, that keeps changing from one line to the next, unlike the fixed phrase on the Band's outer face.
