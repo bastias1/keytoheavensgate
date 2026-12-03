@@ -18,7 +18,7 @@ _Avoid_: Wheel, gyroscope, object
 The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
 
 **Halo**:
-The soft light behind the Eye, spilling past its lids into the sky; it can also wrap the lids and veil the Eye.
+The soft light behind the Eye, spilling past its lids into the sky, blurring the lids' outer edges into it.
 _Avoid_: Aura, bloom
 
 **Band**:

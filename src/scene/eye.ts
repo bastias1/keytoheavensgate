@@ -175,9 +175,10 @@ function onLid(t: number, e: number, u: number, v: number): [number, number, num
 /**
  * One lid: a thin crescent between two pointed arcs, meeting the other lid at the corners. It is a fine grid
  * (columns along the lid, rows across it), so no long flat triangles show. The rim is pink and wet, and the upper
- * lid's edge carries a dark lash line.
+ * lid's edge carries a dark lash line. The outer `soft` share of the lid fades out, so its border blurs into the
+ * Halo behind it instead of cutting a hard line against the sky.
  */
-function lid(t: number, e: number, upper: boolean) {
+function lid(t: number, e: number, upper: boolean, soft: number) {
   const COLS = 192, ROWS = 14;
   const positions: number[] = [], colors: number[] = [], index: number[] = [];
   const c = new THREE.Color();
@@ -187,7 +188,7 @@ function lid(t: number, e: number, upper: boolean) {
       positions.push(...onLid(t, e, (i / COLS) * 2 - 1, v));
       c.set(0xf0d2c6).lerp(WET_PINK, 1 - smoothstep(v, 0.02, 0.3));
       if (upper) c.lerp(LASH, 0.7 * (1 - smoothstep(v, 0.01, 0.14)));
-      colors.push(c.r, c.g, c.b);
+      colors.push(c.r, c.g, c.b, soft > 0 ? 1 - smoothstep(v, 1 - soft, 1) : 1);
     }
   }
   for (let j = 0; j < ROWS; j++)
@@ -197,49 +198,27 @@ function lid(t: number, e: number, upper: boolean) {
     }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(positions.filter((_, k) => k % 3 < 2), 2)); // for the skin bump
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
 
-// The Halo, in two layers that share a colour and breathe with the warp. Behind the eye: soft light, wider than
-// tall, a bright core and a long faint tail. In front (`uFront` 1): a band of light over the lids and a faint veil
-// over the eye, so the light seems to wrap round it. 1 in `d` is about the lids' outer border.
+// The Halo: soft light behind the almond, wider than tall, a bright core and a long faint tail, breathing with the warp.
 const HALO_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
-uniform float uStrength, uTime, uFront;
+uniform float uStrength, uTime;
 varying vec2 vUv;
 void main() {
   vec2 p = (vUv - 0.5) * 4.0;
   float r = length(p);
   p.y *= 1.7;
-  float d = length(p) / 0.79;
-  float g = uFront > 0.5
-    ? exp(-pow((d - 0.9) / 0.25, 2.0)) + 0.25 * smoothstep(1.0, 0.0, d)
-    : exp(-d * d * 0.75) + 0.35 * exp(-d * 1.1);
+  float d = length(p);
+  float g = exp(-d * d * 1.2) + 0.35 * exp(-d * 1.4);
   g *= (0.88 + 0.12 * sin(uTime * 0.9)) * smoothstep(2.0, 1.5, r);
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
-
-/** One layer of the Halo: a square of additive light facing the viewer. */
-function haloLayer(front: boolean) {
-  const uniforms = { uColor: { value: new THREE.Color() }, uStrength: { value: 1 }, uTime: { value: 0 }, uFront: { value: front ? 1 : 0 } };
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 8),
-    new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: HALO_FRAGMENT,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  mesh.position.z = front ? BALL_Z + BALL_R + 0.2 : BALL_Z - BALL_R - 0.1; // just in front of the lids, or just behind the ball
-  return { mesh, uniforms };
-}
 
 export function createEye(sun: THREE.Vector3) {
   const group = new THREE.Group(); // turns a little toward the cursor
@@ -278,8 +257,19 @@ export function createEye(sun: THREE.Vector3) {
   });
 
   // Not in `group`: the Halo neither turns with the eye nor casts a shadow.
-  const behind = haloLayer(false), over = haloLayer(true);
-  const halo = new THREE.Group().add(behind.mesh, over.mesh);
+  const haloUniforms = { uColor: { value: new THREE.Color() }, uStrength: { value: 1 }, uTime: { value: 0 } };
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(8, 8),
+    new THREE.ShaderMaterial({
+      uniforms: haloUniforms,
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: HALO_FRAGMENT,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  halo.position.z = BALL_Z - BALL_R - 0.1; // just behind the ball
 
   const blink = createBlink();
   let built = "";
@@ -294,26 +284,27 @@ export function createEye(sun: THREE.Vector3) {
       const meet = -0.25 * OPENING.h;
       const top = lerp(OPENING.h, meet - 0.02, shutBy), bottom = lerp(-OPENING.h, meet + 0.02, shutBy);
       uniforms.uLids.value.set(top, bottom);
-      // The lids are rebuilt only when their thickness or edges change. The lower lid is a little thinner.
-      const key = [tune.lid, top, bottom].join();
+      // The lids are rebuilt only when their thickness, edges or blur change. The lower lid is a little thinner.
+      const soft = tune.haloEdgeOn ? tune.haloEdge : 0;
+      const key = [tune.lid, top, bottom, soft].join();
       if (key !== built) {
         built = key;
+        material.transparent = soft > 0;
+        material.needsUpdate = true;
         lids.forEach((mesh, i) => {
           mesh.geometry.dispose();
-          mesh.geometry = lid(i ? tune.lid * 0.8 : tune.lid, i ? -bottom : top, i === 0);
+          mesh.geometry = lid(i ? tune.lid * 0.8 : tune.lid, i ? -bottom : top, i === 0, soft);
         });
       }
       uniforms.uShine.value = tune.shine;
-      const t = tune.lid * 0.8 - 0.02; // inside the thinner (lower) lid's outer edge, so neither lid shows a gap
+      // The ball ends under the thinner (lower) lid, where it is still solid, so no gap and no ball shows through the blur.
+      const t = Math.max(0.005, tune.lid * 0.8 * (1 - soft) - 0.02);
       uniforms.uOuter.value.set(OPENING.w + t * 1.3, OPENING.h + t);
-      behind.mesh.visible = tune.haloOn;
-      over.mesh.visible = tune.haloOverOn;
-      behind.mesh.scale.set(tune.haloSize, tune.haloSize, 1); // the layer over the eye keeps to the lids
-      for (const [layer, strength] of [[behind, tune.halo], [over, tune.haloOver]] as const) {
-        layer.uniforms.uColor.value.set(tune.glowColor);
-        layer.uniforms.uStrength.value = strength;
-        layer.uniforms.uTime.value = time;
-      }
+      halo.visible = tune.haloOn;
+      halo.scale.set(tune.haloSize, tune.haloSize, 1);
+      haloUniforms.uColor.value.set(tune.glowColor);
+      haloUniforms.uStrength.value = tune.halo;
+      haloUniforms.uTime.value = time;
     },
   };
 }

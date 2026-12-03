@@ -17,8 +17,8 @@ export const tune = {
   haloOn: true, // the Halo behind the eye
   halo: 1.7, // its brightness
   haloSize: 1, // its size
-  haloOverOn: true, // the Halo also wraps the lids and veils the eye
-  haloOver: 0.35, // its brightness
+  haloEdgeOn: true, // the lids' outer edges blur into the Halo
+  haloEdge: 0.5, // how much of each lid fades out toward its border
   shine: 0.6, // the eye's wet highlights
   lid: 0.15, // thickness of the lid's rim
   blinkOn: true, // the eye blinks

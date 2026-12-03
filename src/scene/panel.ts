@@ -24,8 +24,8 @@ export async function openPanel() {
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");
   eye.add(tune, "haloSize", 0.3, 3).name("halo size");
-  eye.add(tune, "haloOverOn").name("halo over the eye");
-  eye.add(tune, "haloOver", 0, 3).name("halo over strength");
+  eye.add(tune, "haloEdgeOn").name("halo blurs lid edge");
+  eye.add(tune, "haloEdge", 0.05, 0.9).name("edge blur");
   eye.add(tune, "shine", 0, 3);
   eye.add(tune, "lid", 0.04, 0.4);
   eye.add(tune, "blinkOn").name("blink");
