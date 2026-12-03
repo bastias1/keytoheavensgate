@@ -2,6 +2,7 @@ export const BLINK = 0.25; // seconds a blink takes
 const GAP = 0.06; // seconds between the two blinks of a double blink
 const DOUBLE = 0.2; // how often a blink comes twice
 
+// Not THREE.MathUtils.smoothstep: this file stays free of three so `npm test` runs it in bare Node.
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);

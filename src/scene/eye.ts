@@ -322,7 +322,7 @@ export function createEye(sun: THREE.Vector3) {
     update(dt: number, time: number) {
       // Blinking: the lids close toward a line `meet` above the centre, overlapping a little there so no slit shows.
       const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;
-      const meet = tune.blinkMiddle ? 0 : -0.6 * OPENING.h;
+      const meet = tune.blinkMiddle ? 0 : -0.25 * OPENING.h; // just below the centre
       const top = lerp(OPENING.h, meet - 0.02, shutBy), bottom = lerp(-OPENING.h, meet + 0.02, shutBy);
       uniforms.uLids.value.set(top, bottom);
       // The lids and lashes are rebuilt only when something they depend on changes. The lower lid is a little thinner.

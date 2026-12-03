@@ -19,11 +19,15 @@ The almond eye at the Ophanim's centre, framed by thin lids, that watches the vi
 
 **Halo**:
 The soft light behind the Eye, spilling past its lids into the sky.
-_Avoid_: Aura, bloom, glow
+_Avoid_: Aura, bloom
 
 **Band**:
 One of the white rings turning around the Eye, carved with a phrase in Gate Script.
 _Avoid_: Ring, wheel, carousel
+
+**Whisper glow**:
+The gold light a Whisper's symbols give off as they change, running along the line behind the change and cooling back to ink.
+_Avoid_: Highlight, flash
 
 **Whisper**:
 The text on a Band's inner face, in Gate Script, that keeps changing from one line to the next, unlike the fixed phrase on the Band's outer face.

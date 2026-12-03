@@ -114,13 +114,17 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   return {
     map,
     glow,
-    /** `clock` is Whisper seconds since the start. Each cycle the line changes into the next, then holds. */
-    update(clock: number) {
-      const cycle = L * SWEEP + HOLD;
+    /** `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the glow. */
+    update(clock: number, moving: boolean) {
+      const cycle = HOLD + L * SWEEP;
       const k = Math.floor(clock / cycle), t = clock - k * cycle;
-      const text = morph(pool[k % pool.length], pool[(k + 1) % pool.length], t);
+      const from = pool[k % pool.length], to = pool[(k + 1) % pool.length];
+      const text = t < HOLD ? from : morph(from, to, t - HOLD);
       draw(text);
-      drawGlow(text, tune.glowOn ? Math.floor(t / SWEEP) : -1);
+      // Seconds since the last change began: the glow trails it into the next hold. The first hold has no change behind it.
+      const since = t >= HOLD ? t - HOLD : k > 0 ? t + L * SWEEP : -1;
+      // `morph` has changed the symbols before `since / SWEEP`, so the newest changed one is just before it.
+      drawGlow(text, tune.glowOn && moving && since >= 0 ? Math.floor(since / SWEEP) - 1 : -1);
     },
   };
 }
@@ -148,14 +152,14 @@ ${LENS_GLSL}`)
 function band(text: string, radius: number, width: number, lines: string[]) {
   const inner = whisper(lines, radius, width, 64, 2048, true);
   const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, 4096, false);
-  const glow = { emissive: 0xffffff, emissiveIntensity: 0 };
-  const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...glow }));
+  const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
+  const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit }));
   const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
   const g = new THREE.Group();
   const seg = 256;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
   const inside = new THREE.CylinderGeometry(radius - THICK, radius - THICK, width, seg, 1, true);
-  const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...glow }));
+  const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit }));
   g.add(new THREE.Mesh(inside, whispers));
   for (const y of [-width / 2, width / 2]) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(radius - THICK, radius, seg), plain);
@@ -193,8 +197,8 @@ export function createBands() {
         for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
-        w[0].update(whisperT + i * 1.7);
-        w[1].update(whisperT + i * 1.7 + 2.3);
+        w[0].update(whisperT + i * 1.7, dt > 0);
+        w[1].update(whisperT + i * 1.7 + 2.3, dt > 0);
       });
     },
   };
