@@ -12,9 +12,11 @@ export function Scene({ lost = false }: { lost?: boolean }) {
     let stop: (() => void) | null = null;
     let cancelled = false;
     // Start only once the fonts are in (the Lost Page's Bands also write in the page's sans), so a cancelled effect
-    // (React's dev double run) never makes a renderer.
-    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-instrument");
-    Promise.all([document.fonts.load('64px "Gate Script"'), document.fonts.load(`64px ${sans}`)]).then(() => {
+    // (React's dev double run) never makes a renderer. Only the sans's own face: next/font's fallback face is
+    // `local("Arial")`, which Android lacks, and one failed face rejects the whole load. Should a font still fail, the
+    // scene starts anyway, in a stand-in font, rather than leave the still frame up.
+    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-instrument").split(",")[0];
+    Promise.allSettled([document.fonts.load('64px "Gate Script"'), document.fonts.load(`64px ${sans}`)]).then(() => {
       if (cancelled) return;
       stop = startScene(ref.current!, lost, () => setRun((r) => r + 1));
       if (stop) ref.current!.style.opacity = "1";
