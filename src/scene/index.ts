@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createBands } from "./bands";
-import { createClouds } from "./clouds";
 import { createEye } from "./eye";
+import { createFrame } from "./frame";
 import { openPanel } from "./panel";
 import { createQuery } from "./query";
 import { TIERS, createWatchdog, quality, settleTier } from "./quality";
 import { tune } from "./tune";
-import { createWarp, lens } from "./warp";
 
 const FOV = 40;
 const EXTENT = 5.6; // half the ophanim's size with the outer band, kept on screen at any aspect
@@ -48,11 +47,10 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb8c8d8, 1.1));
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-  const clouds = createClouds();
   const eye = createEye(sun.position);
   const bands = createBands(lost);
   const query = lost ? createQuery() : null;
-  scene.add(clouds.mesh, eye.group, eye.halo, bands.group);
+  scene.add(eye.group, eye.halo, bands.group);
   if (query) scene.add(query.group);
   eye.group.visible = !query; // on the Lost Page the Query stands in for the Eye; its Halo stays
   for (const g of [eye.group, bands.group, ...(query ? [query.group] : [])])
@@ -60,8 +58,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
     });
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality.msaa });
-  const warp = createWarp(target);
+  const frame = createFrame(renderer, scene, EYE_SIZE);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = new THREE.Vector2(); // where the eye wants to look, -1..1 on each axis
@@ -76,14 +73,10 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    target.setSize(Math.round(w * dpr), Math.round(h * dpr));
     camera.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     camera.position.z = EXTENT / (half * Math.min(1, camera.aspect));
     camera.updateProjectionMatrix();
-    clouds.uniforms.uRes.value.set(w * dpr, h * dpr);
-    lens.uLensAspect.value = camera.aspect;
-    lens.uLensRadius.value = EYE_SIZE / (2 * camera.position.z * half);
   };
   const onPointer = (e: PointerEvent) => {
     // A mouse is followed as it moves; on a touch screen the eye looks toward the last tap.
@@ -92,9 +85,9 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     lastMove = performance.now();
   };
 
-  let time = 0, last = performance.now(), frame = 0;
+  let time = 0, last = performance.now(), raf = 0;
   const tick = (now: number) => {
-    frame = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
     if (document.hidden) return;
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // the first frame's timestamp can predate `last`
     last = now;
@@ -119,35 +112,25 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       query.update(still.matches ? 0 : dt, time, still.matches);
     }
     bands.update(still.matches ? 0 : dt);
-    clouds.uniforms.uTime.value = time;
-    clouds.uniforms.uDensity.value = tune.clouds;
-    clouds.uniforms.uOctaves.value = quality.cloudOctaves;
-    lens.uLensTime.value = time;
-    lens.uLensStrength.value = tune.warp;
-    warp.uniforms.uFringe.value = tune.fringeOn ? tune.fringe : 0;
-
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(warp.scene, warp.camera);
+    frame.render(camera, time);
   };
 
   let panel: { destroy(): void } | null = null;
   let stopped = false;
   openPanel(lost, restart).then((p) => (stopped ? p?.destroy() : (panel = p)));
   resize();
-  frame = requestAnimationFrame(tick);
+  raf = requestAnimationFrame(tick);
   addEventListener("resize", resize);
   addEventListener("pointermove", onPointer, { passive: true });
   addEventListener("pointerdown", onPointer, { passive: true });
   return () => {
     stopped = true;
     panel?.destroy();
-    cancelAnimationFrame(frame);
+    cancelAnimationFrame(raf);
     removeEventListener("resize", resize);
     removeEventListener("pointermove", onPointer);
     removeEventListener("pointerdown", onPointer);
-    target.dispose();
+    frame.dispose();
     pmrem.dispose();
     renderer.dispose();
   };

@@ -1,6 +1,6 @@
 # Architecture review: the scene's GPU cost
 
-Status: reviewed 2026-12-03; candidate 1 built (#4), candidates 2–6 open
+Status: reviewed 2026-12-03; candidates 1 (#4) and 2 built, 3–6 open
 
 A review of `src/scene/` for **deepening** (codebase-design vocabulary: module, interface, depth, seam, leverage, locality), aimed at lighter GPU use on phones. Each candidate below is one module made deeper: more behaviour behind a smaller interface, in one place.
 
@@ -21,9 +21,9 @@ Off the GPU's fill budget but still costly on a phone: Whisper textures re-uploa
 
 One seam for the device's budget. Built in #4 as the **Quality tier** (`quality.ts`; see `.scratch/front-page/spec.md`): *full* and *light* tiers, a watchdog that lowers pixel density, and a quality folder in `?tune`. Candidates 2, 5 and 6 read their numbers from it.
 
-## 2 · Frame module: sky, scene and warp composed in one place
+## 2 · Frame module: sky, scene and warp composed in one place (built)
 
-Strength: **strong**. Do this next: the clouds are now the largest cost left.
+Strength: **strong**. Built as `frame.ts`: `createFrame(renderer, scene, eyeSize)` adds the sky as the scene's background quad; `render(camera, time)` draws the sky into a half-float target at `quality.skyScale` (0.5 on both tiers; a slider in `?tune`'s quality folder, acting at once), the scene over it into the MSAA target, then the warp. It sets the clouds', lens's and warp's uniforms and sizes its targets from the drawing buffer each frame, so `index.ts` touches none of them. Skipping sky frames was left out. Built without the phone baseline the Open section asks for; take it before and after on the phone.
 
 - **Files**: `index.ts` (render target, resize, the clouds', lens's and warp's uniforms each frame), `clouds.ts`, `warp.ts`.
 - **Problem**: the clouds, the costliest shader, run at full resolution inside the MSAA target, though they are soft and need neither. How a frame is put together is split over three modules, and `index.ts` reaches into each one's uniforms.
@@ -73,5 +73,5 @@ Strength: **speculative**. Measure before choosing.
 
 ## Open
 
-- None of the costs above is measured on a phone. Before building 2, take a baseline there (frame time at each tier).
+- None of the costs above is measured on a phone. 2 was built before a baseline was taken: measure frame time at each tier on the phone, with `skyScale` at 1 (the old cost) and at 0.5.
 - The phone to test on, and how to see its console: Android, reached through a throwaway branch's Vercel preview with an on-screen log (the LAN route is blocked by the PC's firewall).
