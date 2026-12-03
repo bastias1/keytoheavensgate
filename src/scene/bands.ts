@@ -102,8 +102,8 @@ ${LENS_GLSL}`)
 }
 
 function band(text: string, radius: number, width: number, lines: string[]) {
-  const inner = whisper(lines, radius, width, 96, 4096, true);
-  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 160, 8192, false);
+  const inner = whisper(lines, radius, width, 64, 2048, true);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, 4096, false);
   const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5 }));
   const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
   const g = new THREE.Group();
