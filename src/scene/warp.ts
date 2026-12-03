@@ -1,9 +1,17 @@
 import * as THREE from "three";
 
 // The final pass: the rendered scene, bent in a ring round the eye as if space sagged there,
-// with a slight colour fringe and a slow pulse running outward.
+// with a slight colour fringe and a slow pulse running outward. Only what lies behind the eye bends: anything
+// in front of it (uPlane, a world z) stays straight, so the warp seems to sit on the eye itself.
 const FRAGMENT = /* glsl */ `
-uniform sampler2D tScene;
+#include <packing>
+uniform sampler2D tScene, tDepth;
+uniform float uNear, uFar, uCamZ, uPlane;
+// 1 for what lies behind the eye, 0 well in front of it, easing between so a band crossing the plane bends gradually.
+float behind(vec2 uv) {
+  float z = uCamZ + perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);
+  return 1.0 - smoothstep(uPlane - 1.2, uPlane + 1.2, z);
+}
 uniform float uAspect, uRadius, uTime, uStrength;
 varying vec2 vUv;
 void main() {
@@ -16,6 +24,7 @@ void main() {
   float k = ring * pulse * 0.045 * uStrength * uRadius;
   vec2 off = (r > 0.0 ? d / r : vec2(0.0)) * k;
   off.x /= uAspect;
+  off *= behind(vUv);
   vec3 col = vec3(
     texture2D(tScene, vUv - off * 1.12).r,
     texture2D(tScene, vUv - off).g,
@@ -29,6 +38,11 @@ export function createWarp(target: THREE.WebGLRenderTarget) {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       tScene: { value: target.texture },
+      tDepth: { value: target.depthTexture },
+      uNear: { value: 0.1 },
+      uFar: { value: 100 },
+      uCamZ: { value: 10 },
+      uPlane: { value: 0.6 },
       uAspect: { value: 1 },
       uRadius: { value: 0.2 },
       uTime: { value: 0 },

@@ -1,8 +1,7 @@
 ﻿import * as THREE from "three";
 import { tune } from "./tune";
 
-const BEVEL = 0.04; // how far the lid's rounded edge swells past its outline
-const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it, less BEVEL
+const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it
 
 const BALL_VERTEX = /* glsl */ `
 uniform mat4 uToEye;
@@ -148,46 +147,50 @@ function skin() {
 }
 
 /**
- * One lid: a thin crescent between two pointed arcs, joined by flat edges along y = 0 where the upper
- * and lower lid meet. It lies on the eyeball's own surface, so turning the eye never opens a gap. The rim
- * is pink and wet, and the upper lid's edge carries a dark lash line.
+ * One lid: a thin crescent between two pointed arcs, meeting the other lid at the corners. It is a fine
+ * grid (columns along the lid, rows across it) lying on the eyeball's own surface, so turning the eye never
+ * opens a gap and no long flat triangles show. The edge is rounded, the rim pink and wet, and the upper
+ * lid's edge carries a dark lash line.
  */
 function lid(t: number, upper: boolean) {
   const { w, h } = OPENING;
   const W = w + t * 1.3, H = h + t;
-  const shape = new THREE.Shape();
-  shape.moveTo(-W, 0);
-  shape.quadraticCurveTo(0, 2 * H, W, 0);
-  shape.lineTo(w, 0);
-  shape.quadraticCurveTo(0, 2 * h, -w, 0);
-  shape.lineTo(-W, 0);
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.02,
-    bevelEnabled: true,
-    bevelThickness: BEVEL,
-    bevelSize: BEVEL,
-    bevelSegments: 6,
-    curveSegments: 72,
-  });
-  const pos = geometry.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
+  const COLS = 192, ROWS = 14;
+  const positions: number[] = [], colors: number[] = [], index: number[] = [];
   const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i);
-    const rho = Math.min(Math.hypot(x, y), BALL_R * 0.95);
-    pos.setZ(i, pos.getZ(i) + BALL_Z + Math.sqrt(BALL_R * BALL_R - rho * rho) + LIFT);
-    const e = Math.abs(y) - h * (1 - (x * x) / (w * w)) + BEVEL; // 0 at the lid's edge, growing outward
-    c.set(0xf0d2c6).lerp(WET_PINK, THREE.MathUtils.smoothstep(0.09, 0.0, e));
-    if (upper) c.lerp(LASH, 0.7 * THREE.MathUtils.smoothstep(0.035, 0.0, e));
-    c.toArray(colors, i * 3);
+  for (let j = 0; j <= ROWS; j++) {
+    const v = j / ROWS; // 0 at the lid's edge, 1 at its outer border
+    for (let i = 0; i <= COLS; i++) {
+      const u = (i / COLS) * 2 - 1;
+      const q = 1 - u * u;
+      const x = THREE.MathUtils.lerp(w, W, v) * u;
+      const y = THREE.MathUtils.lerp(h, H, v) * q;
+      // Follow the ball, easing off just inside the corners so the lid flattens without a kink.
+      const rho = Math.hypot(x, y);
+      const rc = rho < 1.2 ? rho : 1.2 + 0.18 * Math.tanh((rho - 1.2) / 0.18);
+      const swell = 0.015 + 0.06 * Math.sin(Math.min(v / 0.3, 1) * Math.PI / 2); // a rounded edge, easing back out
+      const z = BALL_Z + Math.sqrt(BALL_R * BALL_R - rc * rc) + swell * (1 - 0.6 * THREE.MathUtils.smoothstep(v, 0.7, 1));
+      positions.push(x, y, z);
+      c.set(0xf0d2c6).lerp(WET_PINK, (1 - THREE.MathUtils.smoothstep(v, 0.02, 0.3)));
+      if (upper) c.lerp(LASH, 0.7 * (1 - THREE.MathUtils.smoothstep(v, 0.01, 0.14)));
+      colors.push(c.r, c.g, c.b);
+    }
   }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  for (let j = 0; j < ROWS; j++)
+    for (let i = 0; i < COLS; i++) {
+      const a = j * (COLS + 1) + i, b = a + 1, d = a + COLS + 1, e = d + 1;
+      index.push(a, b, e, a, e, d);
+    }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(positions.filter((_, k) => k % 3 < 2), 2)); // for the skin bump
+  geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
 const BALL_R = 1.45;
 const BALL_Z = -0.35;
-const LIFT = 0.08; // the lid rests this far above the ball's surface
 const WET_PINK = new THREE.Color(0xd9867f);
 const LASH = new THREE.Color(0x2a1a1a);
 
@@ -196,7 +199,7 @@ export function createEye(sun: THREE.Vector3) {
   const uniforms = {
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
-    uOpening: { value: new THREE.Vector2(OPENING.w - BEVEL, OPENING.h - BEVEL) },
+    uOpening: { value: new THREE.Vector2(OPENING.w, OPENING.h) },
     uShine: { value: 1 },
     uOuter: { value: new THREE.Vector2() },
   };

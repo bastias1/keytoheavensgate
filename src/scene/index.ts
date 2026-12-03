@@ -51,7 +51,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
     });
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
   const warp = createWarp(target);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -71,6 +71,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     camera.updateProjectionMatrix();
     clouds.uniforms.uRes.value.set(w * dpr, h * dpr);
     warp.uniforms.uAspect.value = camera.aspect;
+    warp.uniforms.uCamZ.value = camera.position.z;
     warp.uniforms.uRadius.value = EYE_SIZE / (2 * camera.position.z * half);
   };
   const onPointer = (e: PointerEvent) => {
