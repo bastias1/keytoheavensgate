@@ -29,7 +29,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Title (`src/components/title.tsx`)
 
-- Small "Heavensgate", top left, in Instrument Sans (the taste skill's type pick). Nothing else is on the page.
+- Small "keytoheavensgate", top left, in Instrument Sans (the taste skill's type pick). Nothing else is on the page.
 - Loop: types in Gate Script (1 s), each symbol flickers into the readable letter left to right (0.8 s), holds 4 s, deletes (0.6 s), pauses 1.5 s, repeats.
 
 ## Gate Script (`scripts/build-gate-script.mjs` → `public/fonts/gate-script.otf`)
@@ -41,7 +41,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 ## Reduced motion and accessibility
 
 - `prefers-reduced-motion`: bands, clouds and the title stop (the title shows the readable word); the eye still follows the cursor, but doesn't drift on its own when idle.
-- The canvas is `aria-hidden`. The `h1` carries `aria-label="Heavensgate"`. Title and description are set in `src/app/layout.tsx`.
+- The canvas is `aria-hidden`. The `h1` carries `aria-label="keytoheavensgate"`. Title and description are set in `src/app/layout.tsx`.
 
 ## Open
 

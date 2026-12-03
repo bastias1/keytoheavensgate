@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const WORD = "Heavensgate";
+const WORD = "keytoheavensgate";
 // One loop, in ms: type in Gate Script, turn readable left to right, hold, delete, pause.
 const TYPE = 1000, REVEAL = 800, HOLD = 4000, DELETE = 600, PAUSE = 1500;
 const LOOP = TYPE + REVEAL + HOLD + DELETE + PAUSE;
@@ -30,7 +30,7 @@ export function titleAt(ms: number) {
 }
 
 /**
- * The page's only words: "Heavensgate", written in Gate Script, turning readable, then deleted, on a loop.
+ * The page's only words: "keytoheavensgate", written in Gate Script, turning readable, then deleted, on a loop.
  * `home`: it links back to the Front Page (on the Lost Page).
  */
 export function Title({ home = false }: { home?: boolean }) {

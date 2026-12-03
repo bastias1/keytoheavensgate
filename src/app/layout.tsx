@@ -5,8 +5,8 @@ import "./globals.css";
 const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Heavensgate",
-  description: "Heavensgate.",
+  title: "keytoheavensgate",
+  description: "keytoheavensgate.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
