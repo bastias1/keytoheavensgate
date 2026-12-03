@@ -32,10 +32,10 @@ export async function openPanel(lost: boolean) {
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
   if (lost) {
     const query = gui.addFolder("query");
-    query.add(tune, "queryText", ["?", "404"]).name("text");
-    query.add(tune, "querySize", 0.5, 3).name("size");
-    query.add(tune, "queryThick", 0.05, 0.4).name("thickness");
-    query.add(tune, "queryCurve", 0.5, 1.6).name("curve");
+    query.add(tune, "queryText").name("text");
+    query.add(tune, "querySize", 0.5, 4).name("size");
+    query.add(tune, "queryDepth", 0.02, 1.5).name("depth");
+    query.add(tune, "queryBevel", 0, 0.2).name("bevel");
     query.addColor(tune, "queryColor").name("colour");
     query.add(tune, "queryMetal", 0, 1).name("metal");
     query.add(tune, "queryRough", 0, 1).name("roughness");

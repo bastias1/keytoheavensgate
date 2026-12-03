@@ -23,10 +23,10 @@ export const tune = {
   lid: 0.4, // thickness of the lid's rim
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
-  queryText: "404", // what the Lost Page's Query reads: "?" or "404"
-  querySize: 1.5, // its height scale
-  queryThick: 0.17, // its stroke radius
-  queryCurve: 1, // how wide its hook is
+  queryText: "404", // what the Lost Page's Query reads, in the title's font
+  querySize: 1.8, // its letters' size (about an em)
+  queryDepth: 0.35, // how deep they are
+  queryBevel: 0.05, // how far their edges round off; 0 leaves them sharp
   queryColor: "#f4f4f2", // its colour
   queryMetal: 0.6, // how metallic it is (it mirrors the sky)
   queryRough: 0.25, // how rough: lower is glossier

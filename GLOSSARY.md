@@ -22,7 +22,7 @@ _Avoid_: Wheel, gyroscope, object
 The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
 
 **Query**:
-The sign at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: a question mark, or "404".
+The solid letters at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: "404".
 _Avoid_: Question mark icon, symbol
 
 **Halo**:

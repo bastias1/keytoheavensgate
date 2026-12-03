@@ -16,11 +16,11 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 
 ## Query
 
-A solid sign where the Eye would be: **404** by default; `?tune` can switch it to **?**. Both come from one set of strokes (`glyph` in `src/scene/query.ts`): "404" is straight-stroked fours round an oval nought; "?" is a curved hook, stem and dot. (An eye version with the sign as its pupil was tried and dropped for the solid one, 2026-12-03.)
+Solid letters where the Eye would be: **404** by default, any text typed into `?tune`. They're Instrument Sans at the title's weight (500), extruded with bevelled edges (three's `TextGeometry`). The page only has the font as WOFF2, which nothing installed can read, so `scripts/fonts/InstrumentSans.ttf` (OFL, from github.com/google/fonts, licence beside it) is converted by `node scripts/build-query-font.mjs` into `public/fonts/query-font.json` (printable ASCII), which only the Lost Page loads. (Before that: hand-built tube strokes for "?" and "404", and an eye version with the sign as its pupil; both dropped 2026-12-03.)
 
-- The strokes are tubes with rounded ends and balls for dots, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
+- The letters cast and receive soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
 - Shine: a glossy, clear-lacquered metal that mirrors the sky, and a glint: a soft diagonal band of light, in the Whisper glow's colour, sweeping across it every few seconds (it stops under reduced motion).
-- `?tune`: text, size, thickness, curve (the "?"'s hook), colour, metal, roughness, lacquer, glint (toggle, strength, how often).
+- `?tune`: text, size, depth, bevel, colour, metal, roughness, lacquer, glint (toggle, strength, how often).
 - The Halo stays behind it and the sky bends around it, as on the Front Page.
 
 ## Bands
@@ -41,6 +41,5 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 
 ## Open
 
-- The user wants the 404 in a real font instead of the strokes. The page only has its fonts as WOFF2, which nothing installed can read, so it needs a TTF/OTF downloaded (with the user's OK), converted once to three.js's font format, and extruded (`TextGeometry`, already in three).
-- Retake `still-lost.webp` once the 404's font and look are settled. The current one shows the old matte "?".
+- The flat letter faces mirror one bright patch of sky, so in the default white the 404 is pale against the Halo; a colour (gold reads well) or less metal helps. `still-lost.webp` shows the defaults: retake it once the look is tuned.
 - The Band lines still need the user's approval.
