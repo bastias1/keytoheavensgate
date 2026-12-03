@@ -102,6 +102,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     clouds.uniforms.uDensity.value = tune.clouds;
     lens.uLensTime.value = time;
     lens.uLensStrength.value = tune.warp;
+    warp.uniforms.uFringe.value = tune.fringeOn ? tune.fringe : 0;
 
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);

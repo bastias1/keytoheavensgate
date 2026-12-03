@@ -12,6 +12,8 @@ export async function openPanel() {
   gui.add(tune, "shine", 0, 3);
   gui.add(tune, "lid", 0.04, 0.4);
   gui.add(tune, "warp", 0, 10);
+  gui.add(tune, "fringeOn").name("fringe");
+  gui.add(tune, "fringe", 0, 4).name("fringe strength");
   gui.add(tune, "clouds", 0.4, 1.6);
   return gui;
 }

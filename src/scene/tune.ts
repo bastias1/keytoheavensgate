@@ -7,5 +7,7 @@ export const tune = {
   shine: 1, // the eye's wet highlights
   lid: 0.14, // thickness of the lid's rim
   warp: 2.5, // strength of the bend round the eye
+  fringeOn: true, // the colour fringe round the warp
+  fringe: 1, // its strength
   clouds: 1, // cloud cover
 };
