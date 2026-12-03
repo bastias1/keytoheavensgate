@@ -30,6 +30,7 @@ export function createQuery() {
     /** Rocks slowly, as if puzzled; `time` stands still under reduced motion. Rebuilt only when a slider moves. */
     update(time: number) {
       group.rotation.z = Math.sin(time * 0.7) * 0.12;
+      material.color.set(tune.queryColor);
       const key = [tune.querySize, tune.queryThick, tune.queryCurve].join();
       if (key === built) return;
       built = key;

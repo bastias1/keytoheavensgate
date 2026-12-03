@@ -10,8 +10,10 @@ export function Scene({ lost = false }: { lost?: boolean }) {
   useEffect(() => {
     let stop: (() => void) | null = null;
     let cancelled = false;
-    // Start only once the font is in, so a cancelled effect (React's dev double run) never makes a renderer.
-    document.fonts.load('64px "Gate Script"').then(() => {
+    // Start only once the fonts are in (the Lost Page's Bands also write in the page's sans), so a cancelled effect
+    // (React's dev double run) never makes a renderer.
+    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-instrument");
+    Promise.all([document.fonts.load('64px "Gate Script"'), document.fonts.load(`64px ${sans}`)]).then(() => {
       if (cancelled) return;
       stop = startScene(ref.current!, lost);
       if (stop) ref.current!.style.opacity = "1";

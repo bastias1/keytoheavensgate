@@ -27,6 +27,8 @@ export const tune = {
   querySize: 1.5, // the solid "?": its height scale
   queryThick: 0.17, // its stroke radius
   queryCurve: 1, // how wide its hook is
+  queryColor: "#f4f4f2", // its colour
+  pupilColor: "#010101", // the eye Query's "?" pupil colour
   warp: 1, // strength of the bend round the eye
   fringeOn: true, // the colour fringe round the warp
   fringe: 0.6, // its strength

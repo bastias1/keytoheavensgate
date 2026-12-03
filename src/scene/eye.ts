@@ -33,6 +33,7 @@ uniform vec2 uLids; // the lids' edges at the centre: the upper one's height, th
 uniform float uShine;
 uniform vec2 uOuter;
 uniform float uQuery; // 1: the pupil is a "?" (the Lost Page's eye Query)
+uniform vec3 uPupil; // its colour, sRGB like the rest of this shader until the end
 varying vec3 vLocal;
 varying vec3 vEye;
 varying vec3 vNormalW;
@@ -112,7 +113,7 @@ void main() {
     // A "?" pupil, upright in the ball's own frame (the ball never rolls), the iris darkening toward it.
     float d = sdQuery(cs * r / 0.55);
     iris *= mix(0.25, 1.0, smoothstep(0.0, 0.25, d));
-    iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(0.03, -0.03, d));
+    iris = mix(iris, uPupil, smoothstep(0.03, -0.03, d));
   } else {
     float p = PUPIL / IRIS;
     iris *= mix(0.12, 1.0, smoothstep(p * 0.95, p * 2.4, r));
@@ -246,6 +247,7 @@ export function createEye(sun: THREE.Vector3, lost: boolean) {
   const group = new THREE.Group(); // turns a little toward the cursor
   const uniforms = {
     uQuery: { value: lost ? 1 : 0 },
+    uPupil: { value: new THREE.Color() },
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
     uOpening: { value: new THREE.Vector2(OPENING.w, OPENING.h) },
@@ -320,6 +322,7 @@ export function createEye(sun: THREE.Vector3, lost: boolean) {
         });
       }
       uniforms.uShine.value = tune.shine;
+      uniforms.uPupil.value.set(tune.pupilColor).convertLinearToSRGB(); // `set` gives linear; the shader wants sRGB
       // The ball ends under the thinner (lower) lid, where it is still solid, so no gap and no ball shows through the blur.
       const t = Math.max(0.005, tune.lid * 0.8 * (1 - soft) - 0.02);
       uniforms.uOuter.value.set(OPENING.w + t * 1.3, OPENING.h + t);

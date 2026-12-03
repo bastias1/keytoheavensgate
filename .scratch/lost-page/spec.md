@@ -18,13 +18,13 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 
 `?tune` has a Query switch: **solid** or **eye**, starting on solid. Once the user picks one, the other is deleted, code and all.
 
-- **Solid**: a "?" made of a smooth tube with a ball for the dot, matte white like the Bands, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. It doesn't blink. Under reduced motion it only follows the cursor. `?tune`: size, thickness, curve.
-- **Eye**: the Front Page's Eye with a dark "?" pupil in the round iris, upright as the Eye turns. Everything else is the Eye as it is, blinking and following the cursor included.
+- **Solid**: a "?" made of a smooth tube with a ball for the dot, matte white like the Bands, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. It doesn't blink. Under reduced motion it only follows the cursor. `?tune`: size, thickness, curve, colour.
+- **Eye**: the Front Page's Eye with a dark "?" pupil in the round iris, upright as the Eye turns. `?tune`: the pupil's colour. Everything else is the Eye as it is, blinking and following the cursor included.
 - Both: the Halo behind it and the sky bending around it, as on the Front Page.
 
 ## Bands
 
-Same Bands, Gate Script, line-to-line change and Whisper glow as the Front Page. Only the lines differ. Drafts, waiting for the user's approval:
+Same Bands and Whisper glow as the Front Page, with their own lines, and one difference: each line turns readable. It comes in as Gate Script, its symbols turn into readable letters (Instrument Sans, each centred where its symbol stood) left to right, it holds, then the next line comes in as Gate Script over it, symbol by symbol, and turns readable in its turn. The glow trails both changes. Timing in `src/scene/lines.ts`, checked by `npm test`. The Front Page's Bands stay Gate Script. Drafts, waiting for the user's approval:
 
 | Phrase | Whispers |
 |---|---|
