@@ -5,7 +5,7 @@ import "./globals.css";
 const instrument = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Heavensgate",
+  title: "keytoheavensgate",
   description: "Heavensgate.",
 };
 

@@ -12,7 +12,7 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 ## Title
 
 - Same as the Front Page: "keytoheavensgate", same loop, `aria-label="keytoheavensgate"`. On this page it links to `/`.
-- Tab title "Not found · Heavensgate". A screen-reader-only "Page not found".
+- Tab title "Not found · keytoheavensgate". A screen-reader-only "Page not found".
 
 ## Query
 

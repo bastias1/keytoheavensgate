@@ -41,7 +41,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 ## Reduced motion and accessibility
 
 - `prefers-reduced-motion`: bands, clouds and the title stop (the title shows the readable word); the eye still follows the cursor, but doesn't drift on its own when idle.
-- The canvas is `aria-hidden`. The `h1` carries `aria-label="keytoheavensgate"` (the tab title stays "Heavensgate"). Title and description are set in `src/app/layout.tsx`.
+- The canvas is `aria-hidden`. The `h1` carries `aria-label="keytoheavensgate"`. Title and description are set in `src/app/layout.tsx`.
 
 ## Open
 

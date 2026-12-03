@@ -3,7 +3,7 @@ import { Scene } from "@/components/scene";
 import { Title } from "@/components/title";
 
 export const metadata: Metadata = {
-  title: "Not found · Heavensgate",
+  title: "Not found · keytoheavensgate",
 };
 
 /** The Lost Page: every address but `/`. The Front Page's artwork with the Query in place of the Eye. */
