@@ -17,6 +17,10 @@ _Avoid_: Wheel, gyroscope, object
 **Eye**:
 The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
 
+**Halo**:
+The soft light behind the Eye, spilling past its lids into the sky.
+_Avoid_: Aura, bloom, glow
+
 **Band**:
 One of the white rings turning around the Eye, carved with a phrase in Gate Script.
 _Avoid_: Ring, wheel, carousel

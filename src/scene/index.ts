@@ -45,7 +45,7 @@ export function startScene(canvas: HTMLCanvasElement) {
   const clouds = createClouds();
   const eye = createEye(sun.position);
   const bands = createBands();
-  scene.add(clouds.mesh, eye.group, bands.group);
+  scene.add(clouds.mesh, eye.group, eye.halo, bands.group);
   for (const g of [eye.group, bands.group])
     g.traverse((o) => {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
@@ -84,7 +84,7 @@ export function startScene(canvas: HTMLCanvasElement) {
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     if (document.hidden) return;
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // the first frame's timestamp can predate `last`
     last = now;
     if (!still.matches) time += dt;
 
@@ -96,7 +96,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     eye.ball.rotation.set(-look.y * 0.32, look.x * 0.5, 0);
     eye.group.rotation.set(-look.y * 0.12, look.x * 0.18, 0);
 
-    eye.update();
+    eye.update(still.matches ? 0 : dt, time);
     bands.update(still.matches ? 0 : dt);
     clouds.uniforms.uTime.value = time;
     clouds.uniforms.uDensity.value = tune.clouds;
