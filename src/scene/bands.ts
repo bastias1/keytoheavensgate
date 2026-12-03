@@ -36,6 +36,14 @@ const BANDS: [number, number, number, [number, number, number]][] = [
   [4.6, 0.56, -0.09, [0.9, -0.7, 0.4]],
   [5.05, 0.46, 0.07, [1.45, 0.0, -0.8]],
 ];
+// The inner group, close to the eye: smaller wheels within the wheels, built at `INNER_SIZE` and `INNER_WIDTH` of the
+// outer bands' sizes (so the symbols keep their shape), each tilted and turning its own way.
+const INNER_SIZE = 0.5, INNER_WIDTH = 0.8;
+const INNER = ([
+  [3.25, 0.42, -0.3, [0.6, 1.4, -0.5]],
+  [3.7, 0.5, 0.24, [1.5, -0.4, 0.7]],
+  [4.15, 0.38, -0.18, [0.2, 2.2, 1.6]],
+] as typeof BANDS).map(([r, w, s, t]): (typeof BANDS)[number] => [r * INNER_SIZE, w * INNER_WIDTH, s, t]);
 const THICK = 0.09;
 
 /** A texture of `canvas` wrapped round the band. */
@@ -174,14 +182,16 @@ export function createBands() {
   const group = new THREE.Group();
   // Each clock runs at its own slider speed, so moving a slider never makes a band jump.
   let spinT = 0, driftT = 0, whisperT = 0;
-  const spinners = BANDS.map(([radius, width, speed, tilt], i) => {
+  const make = (inner: boolean) => ([radius, width, speed, tilt]: (typeof BANDS)[number], nth: number) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
-    const { group: ring, whispers: w, glowing } = band(PHRASES[i], radius, width, WHISPERS[i]);
+    const text = inner ? (nth + 3) % PHRASES.length : nth; // the inner bands carry other lines than the outer ones beside them
+    const { group: ring, whispers: w, glowing } = band(PHRASES[text], radius, width, WHISPERS[text]);
     pivot.add(ring);
     group.add(pivot);
-    return { pivot, ring, w, glowing, speed, tilt };
-  });
+    return { pivot, ring, w, glowing, speed, tilt, inner, nth };
+  };
+  const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
   return {
     group,
     /** `dt` is zero under reduced motion, which freezes the bands and the Whispers. */
@@ -189,11 +199,12 @@ export function createBands() {
       spinT += dt * tune.spin;
       driftT += dt * tune.drift;
       whisperT += dt * tune.whisper;
-      spinners.forEach(({ pivot, ring, w, glowing, speed, tilt }, i) => {
-        pivot.visible = i < Math.round(tune.bands);
+      spinners.forEach(({ pivot, ring, w, glowing, speed, tilt, inner, nth }, i) => {
+        pivot.visible = inner ? tune.innerOn && nth < Math.round(tune.innerBands) : nth < Math.round(tune.bands);
         if (!pivot.visible) return;
+        const size = inner ? tune.innerSize / INNER_SIZE : tune.bandSize;
+        ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
         ring.rotation.y = spinT * speed;
-        ring.scale.set(tune.bandSize, tune.bandWidth, tune.bandSize);
         for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
