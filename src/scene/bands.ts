@@ -19,6 +19,21 @@ const WHISPERS = [
   ["four faces and four wings", "the spirit of life was in them", "lightning went forth", "as a flash of fire"],
   ["the heavens were opened", "the gate looks both ways", "keep what is behind it", "the eye never closes"],
 ];
+// The Lost Page's lines, the same shape: a phrase per band and its Whispers.
+const LOST_PHRASES = [
+  "404 not found",
+  "???",
+  "this path was never carved",
+  "the gate does not know this address",
+  "what were you looking for",
+];
+const LOST_WHISPERS = [
+  ["404", "not found", "nothing here", "the page is gone"],
+  ["???", "where", "lost?", "? ? ?"],
+  ["no wheel turns here", "the eye found nothing", "an empty room in the sky", "a door that opens on cloud"],
+  ["you took a wrong turn", "the road ends in cloud", "turn back", "the way is behind you"],
+  ["what did you seek", "it was never here", "or it was moved", "404 404 404"],
+];
 const HOLD = 3.2; // seconds a line holds before it changes
 const SWEEP = 0.07; // seconds between one symbol changing and the next, so the change runs from the start of the line to its end
 
@@ -178,15 +193,17 @@ function band(text: string, radius: number, width: number, lines: string[]) {
   return { group: g, whispers: [inner, outer], glowing: [face, whispers] };
 }
 
-export function createBands() {
+/** `lost`: carry the Lost Page's lines instead of the Front Page's. */
+export function createBands(lost: boolean) {
+  const [phrases, whispers] = lost ? [LOST_PHRASES, LOST_WHISPERS] : [PHRASES, WHISPERS];
   const group = new THREE.Group();
   // Each clock runs at its own slider speed, so moving a slider never makes a band jump.
   let spinT = 0, driftT = 0, whisperT = 0;
   const make = (inner: boolean) => ([radius, width, speed, tilt]: (typeof BANDS)[number], nth: number) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
-    const text = inner ? (nth + 3) % PHRASES.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing } = band(PHRASES[text], radius, width, WHISPERS[text]);
+    const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
+    const { group: ring, whispers: w, glowing } = band(phrases[text], radius, width, whispers[text]);
     pivot.add(ring);
     group.add(pivot);
     return { pivot, ring, w, glowing, speed, tilt, inner, nth };

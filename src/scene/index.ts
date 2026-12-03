@@ -4,6 +4,7 @@ import { createBands } from "./bands";
 import { createClouds } from "./clouds";
 import { createEye } from "./eye";
 import { openPanel } from "./panel";
+import { createQuery } from "./query";
 import { tune } from "./tune";
 import { createWarp, lens } from "./warp";
 
@@ -13,10 +14,11 @@ const EYE_SIZE = 2.4; // the eye's half-width, where the warp ring starts
 const IDLE_MS = 3000;
 
 /**
- * Starts the Front Page scene on `canvas`, once Gate Script has loaded (the carvings are drawn with it).
+ * Starts the scene on `canvas`, once Gate Script has loaded (the carvings are drawn with it): the Front Page's, or with
+ * `lost` the Lost Page's, its Query in place of the Eye and its own lines on the Bands.
  * Returns a stop function, or null when WebGL is missing or software-only.
  */
-export function startScene(canvas: HTMLCanvasElement) {
+export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, failIfMajorPerformanceCaveat: true });
@@ -43,10 +45,12 @@ export function startScene(canvas: HTMLCanvasElement) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   const clouds = createClouds();
-  const eye = createEye(sun.position);
-  const bands = createBands();
+  const eye = createEye(sun.position, lost);
+  const bands = createBands(lost);
+  const query = lost ? createQuery() : null;
   scene.add(clouds.mesh, eye.group, eye.halo, bands.group);
-  for (const g of [eye.group, bands.group])
+  if (query) scene.add(query.group);
+  for (const g of [eye.group, bands.group, ...(query ? [query.group] : [])])
     g.traverse((o) => {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
     });
@@ -88,8 +92,8 @@ export function startScene(canvas: HTMLCanvasElement) {
     last = now;
     if (!still.matches) time += dt;
 
-    // Idle: the eye drifts on its own. (It still follows the cursor under reduced motion; the visitor moves it.)
-    const want = now - lastMove > IDLE_MS
+    // Idle: the eye drifts on its own, except under reduced motion. (It still follows the cursor then; the visitor moves it.)
+    const want = !still.matches && now - lastMove > IDLE_MS
       ? new THREE.Vector2(Math.sin(now * 0.0003) * 0.6, Math.sin(now * 0.00023 + 1) * 0.35)
       : pointer;
     look.lerp(want, 1 - Math.exp(-dt / 0.18));
@@ -97,6 +101,14 @@ export function startScene(canvas: HTMLCanvasElement) {
     eye.group.rotation.set(-look.y * 0.12, look.x * 0.18, 0);
 
     eye.update(still.matches ? 0 : dt, time);
+    if (query) {
+      // The solid Query stands in for the Eye (the Halo stays), turning toward the cursor as the lids do.
+      query.group.visible = tune.query === "solid";
+      eye.group.visible = !query.group.visible;
+      query.group.rotation.x = eye.group.rotation.x;
+      query.group.rotation.y = eye.group.rotation.y;
+      query.update(time);
+    }
     bands.update(still.matches ? 0 : dt);
     clouds.uniforms.uTime.value = time;
     clouds.uniforms.uDensity.value = tune.clouds;
@@ -112,7 +124,7 @@ export function startScene(canvas: HTMLCanvasElement) {
 
   let panel: { destroy(): void } | null = null;
   let stopped = false;
-  openPanel().then((p) => (stopped ? p?.destroy() : (panel = p)));
+  openPanel(lost).then((p) => (stopped ? p?.destroy() : (panel = p)));
   resize();
   frame = requestAnimationFrame(tick);
   addEventListener("resize", resize);

@@ -9,7 +9,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 ## Where it lives
 
 - Repo `bastias1/keytoheavensgate-front-page` (private), branch `main`.
-- Next.js 16, its own Vercel project, domain `keytoheavensgate.me` only. No redirects, no other routes.
+- Next.js 16, its own Vercel project, domain `keytoheavensgate.me` only. No redirects, no other routes. Every other address shows the Lost Page (`.scratch/lost-page/spec.md`).
 - Cloudflare DNS: an A record for the bare domain pointing to Vercel, DNS-only, as `videos.` is.
 
 ## Scene (`src/scene/`, one three.js canvas)
@@ -40,7 +40,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Reduced motion and accessibility
 
-- `prefers-reduced-motion`: bands, clouds and the title stop (the title shows the readable word); the eye still follows the cursor.
+- `prefers-reduced-motion`: bands, clouds and the title stop (the title shows the readable word); the eye still follows the cursor, but doesn't drift on its own when idle.
 - The canvas is `aria-hidden`. The `h1` carries `aria-label="Heavensgate"`. Title and description are set in `src/app/layout.tsx`.
 
 ## Open

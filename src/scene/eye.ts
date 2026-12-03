@@ -32,6 +32,7 @@ uniform vec2 uOpening;
 uniform vec2 uLids; // the lids' edges at the centre: the upper one's height, the lower one's (they move as the eye blinks)
 uniform float uShine;
 uniform vec2 uOuter;
+uniform float uQuery; // 1: the pupil is a "?" (the Lost Page's eye Query)
 varying vec3 vLocal;
 varying vec3 vEye;
 varying vec3 vNormalW;
@@ -59,6 +60,19 @@ float veins(vec3 p) {
   float big = pow(1.0 - abs(noise3(q * 4.0) * 2.0 - 1.0), 26.0);
   float fine = pow(1.0 - abs(noise3(q * 10.0 + 3.0) * 2.0 - 1.0), 34.0);
   return big + 0.55 * fine;
+}
+
+// Distance to a "?" about 1.7 tall, centred on 0: a hook (an arc from upper left, over the top, down to the middle),
+// a short stem below it, and a dot.
+float sdQuery(vec2 u) {
+  const float END = 2.8; // the hook's open end, in radians round its centre
+  vec2 c = u - vec2(0.0, 0.35);
+  float a = atan(c.y, c.x);
+  float hook = a > -1.5708 && a < END
+    ? abs(length(c) - 0.4)
+    : min(length(c - vec2(0.0, -0.4)), length(c - 0.4 * vec2(cos(END), sin(END))));
+  float stem = length(vec2(u.x, u.y - clamp(u.y, -0.35, -0.05)));
+  return min(min(hook, stem) - 0.11, length(u - vec2(0.0, -0.72)) - 0.13);
 }
 
 void main() {
@@ -94,9 +108,16 @@ void main() {
   iris = mix(iris, iris * vec3(1.12, 1.04, 0.86), smoothstep(0.45, 0.2, r) * 0.5); // a warmer centre
   iris *= mix(1.0, 0.22, smoothstep(0.7, 1.0, r));
   // The pupil: the iris darkens toward it over a wide band and fades into black, no hard edge.
-  float p = PUPIL / IRIS;
-  iris *= mix(0.12, 1.0, smoothstep(p * 0.95, p * 2.4, r));
-  iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(p * 1.35, p * 0.75, r));
+  if (uQuery > 0.5) {
+    // A "?" pupil, upright in the ball's own frame (the ball never rolls), the iris darkening toward it.
+    float d = sdQuery(cs * r / 0.55);
+    iris *= mix(0.25, 1.0, smoothstep(0.0, 0.25, d));
+    iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(0.03, -0.03, d));
+  } else {
+    float p = PUPIL / IRIS;
+    iris *= mix(0.12, 1.0, smoothstep(p * 0.95, p * 2.4, r));
+    iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(p * 1.35, p * 0.75, r));
+  }
 
   vec3 col = mix(sclera, iris, smoothstep(1.07, 0.95, r)); // a soft limbus
 
@@ -220,9 +241,11 @@ void main() {
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
 
-export function createEye(sun: THREE.Vector3) {
+/** `lost`: the Lost Page's eye, with a "?" for a pupil. */
+export function createEye(sun: THREE.Vector3, lost: boolean) {
   const group = new THREE.Group(); // turns a little toward the cursor
   const uniforms = {
+    uQuery: { value: lost ? 1 : 0 },
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
     uOpening: { value: new THREE.Vector2(OPENING.w, OPENING.h) },

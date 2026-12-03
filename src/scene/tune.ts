@@ -23,6 +23,10 @@ export const tune = {
   lid: 0.4, // thickness of the lid's rim
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
+  query: "solid", // the Lost Page's Query: "solid" (a white "?") or "eye" (the Eye with a "?" pupil), on test
+  querySize: 1.5, // the solid "?": its height scale
+  queryThick: 0.17, // its stroke radius
+  queryCurve: 1, // how wide its hook is
   warp: 1, // strength of the bend round the eye
   fringeOn: true, // the colour fringe round the warp
   fringe: 0.6, // its strength

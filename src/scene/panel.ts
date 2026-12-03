@@ -1,7 +1,7 @@
 import { tune } from "./tune";
 
 /** Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds. */
-export async function openPanel() {
+export async function openPanel(lost: boolean) {
   if (process.env.NODE_ENV === "production" || !location.search.includes("tune")) return null;
   const { default: GUI } = await import("lil-gui");
   const gui = new GUI({ title: "tune" });
@@ -30,6 +30,13 @@ export async function openPanel() {
   eye.add(tune, "lid", 0.04, 0.4);
   eye.add(tune, "blinkOn").name("blink");
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
+  if (lost) {
+    const query = gui.addFolder("query");
+    query.add(tune, "query", ["solid", "eye"]).name("query");
+    query.add(tune, "querySize", 0.5, 3).name("size");
+    query.add(tune, "queryThick", 0.05, 0.4).name("thickness");
+    query.add(tune, "queryCurve", 0.5, 1.6).name("curve");
+  }
   const sky = gui.addFolder("sky");
   sky.add(tune, "warp", 0, 10);
   sky.add(tune, "fringeOn").name("fringe");
