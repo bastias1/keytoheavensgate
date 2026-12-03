@@ -45,11 +45,12 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   const clouds = createClouds();
-  const eye = createEye(sun.position, lost);
+  const eye = createEye(sun.position);
   const bands = createBands(lost);
   const query = lost ? createQuery() : null;
   scene.add(clouds.mesh, eye.group, eye.halo, bands.group);
   if (query) scene.add(query.group);
+  eye.group.visible = !query; // on the Lost Page the Query stands in for the Eye; its Halo stays
   for (const g of [eye.group, bands.group, ...(query ? [query.group] : [])])
     g.traverse((o) => {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
@@ -102,9 +103,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
 
     eye.update(still.matches ? 0 : dt, time);
     if (query) {
-      // The solid Query stands in for the Eye (the Halo stays), turning toward the cursor as the lids do.
-      query.group.visible = tune.query === "solid";
-      eye.group.visible = !query.group.visible;
+      // The Query turns toward the cursor as the lids do.
       query.group.rotation.x = eye.group.rotation.x;
       query.group.rotation.y = eye.group.rotation.y;
       query.update(time);

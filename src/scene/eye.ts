@@ -1,47 +1,6 @@
 ﻿import * as THREE from "three";
 import { createBlink } from "./blink";
-import { glyph } from "./query";
 import { tune } from "./tune";
-
-const MASK = 1; // the pupil mask's half-width, in iris radii (it spans the whole iris)
-
-/**
- * The eye Query's pupil: the Query's strokes drawn across the iris, sharp in red and blurred in green (the iris
- * darkens toward them). A stroke unit is 0.55 iris radii, shrunk if needed to keep the strokes inside the iris.
- */
-function pupilMask(text: string, curve: number, canvas = document.createElement("canvas")) {
-  const S = 512;
-  canvas.width = canvas.height = S;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, S, S);
-  const { curves, dots } = glyph(text, curve);
-  const outline = curves.map((c) => c.getPoints(64));
-  const half = Math.max(...outline.flat().map((p) => Math.max(Math.abs(p.x), Math.abs(p.y))));
-  const unit = ((S / 2) * 0.55 * Math.min(1, 0.9 / half)) / MASK; // pixels per stroke unit
-  ctx.setTransform(unit, 0, 0, -unit, S / 2, S / 2); // stroke units, y up
-  ctx.lineCap = ctx.lineJoin = "round";
-  const draw = (color: string, width: number) => {
-    ctx.strokeStyle = ctx.fillStyle = color;
-    ctx.lineWidth = width;
-    for (const line of outline) {
-      ctx.beginPath();
-      line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.stroke();
-    }
-    for (const d of dots) {
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, width * 0.6, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-  };
-  ctx.filter = `blur(${unit * 0.12}px)`;
-  draw("#0f0", 0.3);
-  ctx.filter = "none";
-  ctx.globalCompositeOperation = "lighter";
-  draw("#f00", 0.22);
-  return canvas;
-}
 
 const OPENING = { w: 1.36, h: 0.78 }; // the lid's inner almond; the ball shows through it
 
@@ -73,9 +32,6 @@ uniform vec2 uOpening;
 uniform vec2 uLids; // the lids' edges at the centre: the upper one's height, the lower one's (they move as the eye blinks)
 uniform float uShine;
 uniform vec2 uOuter;
-uniform float uQuery; // 1: the pupil is a "?" (the Lost Page's eye Query)
-uniform vec3 uPupil; // its colour, sRGB like the rest of this shader until the end
-uniform sampler2D uMask; // the Query's strokes across the iris: red sharp, green blurred (see \`pupilMask\`)
 varying vec3 vLocal;
 varying vec3 vEye;
 varying vec3 vNormalW;
@@ -108,7 +64,7 @@ float veins(vec3 p) {
 void main() {
   // Only the almond between the lids shows; the rest of the ball is hidden behind them, and beyond them is sky.
   if (abs(vEye.x) > uOuter.x || abs(vEye.y) > uOuter.y * (1.0 - vEye.x * vEye.x / (uOuter.x * uOuter.x))) discard;
-  const float IRIS = 0.45, PUPIL = 0.13, MASK = ${MASK.toFixed(2)};
+  const float IRIS = 0.45, PUPIL = 0.13;
   vec3 n = normalize(vLocal);
   vec3 vl = normalize(vViewLocal);
   float a = acos(clamp(n.z, -1.0, 1.0)); // angle from the front
@@ -138,16 +94,9 @@ void main() {
   iris = mix(iris, iris * vec3(1.12, 1.04, 0.86), smoothstep(0.45, 0.2, r) * 0.5); // a warmer centre
   iris *= mix(1.0, 0.22, smoothstep(0.7, 1.0, r));
   // The pupil: the iris darkens toward it over a wide band and fades into black, no hard edge.
-  if (uQuery > 0.5) {
-    // The Query for a pupil, upright in the ball's own frame (the ball never rolls), the iris darkening toward it.
-    vec3 m = texture2D(uMask, 0.5 + cs * r / (2.0 * MASK)).rgb;
-    iris *= 1.0 - 0.75 * m.g;
-    iris = mix(iris, uPupil, m.r);
-  } else {
-    float p = PUPIL / IRIS;
-    iris *= mix(0.12, 1.0, smoothstep(p * 0.95, p * 2.4, r));
-    iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(p * 1.35, p * 0.75, r));
-  }
+  float p = PUPIL / IRIS;
+  iris *= mix(0.12, 1.0, smoothstep(p * 0.95, p * 2.4, r));
+  iris = mix(iris, vec3(0.004, 0.005, 0.006), smoothstep(p * 1.35, p * 0.75, r));
 
   vec3 col = mix(sclera, iris, smoothstep(1.07, 0.95, r)); // a soft limbus
 
@@ -271,13 +220,9 @@ void main() {
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
 
-/** `lost`: the Lost Page's eye, with a "?" for a pupil. */
-export function createEye(sun: THREE.Vector3, lost: boolean) {
+export function createEye(sun: THREE.Vector3) {
   const group = new THREE.Group(); // turns a little toward the cursor
   const uniforms = {
-    uQuery: { value: lost ? 1 : 0 },
-    uPupil: { value: new THREE.Color() },
-    uMask: { value: new THREE.CanvasTexture(document.createElement("canvas")) },
     uToEye: { value: new THREE.Matrix4() },
     uSun: { value: sun.clone().normalize() },
     uOpening: { value: new THREE.Vector2(OPENING.w, OPENING.h) },
@@ -327,7 +272,7 @@ export function createEye(sun: THREE.Vector3, lost: boolean) {
   halo.position.z = BALL_Z - BALL_R - 0.1; // just behind the ball
 
   const blink = createBlink();
-  let built = "", masked = "";
+  let built = "";
   return {
     group,
     ball,
@@ -352,13 +297,6 @@ export function createEye(sun: THREE.Vector3, lost: boolean) {
         });
       }
       uniforms.uShine.value = tune.shine;
-      uniforms.uPupil.value.set(tune.pupilColor).convertLinearToSRGB(); // `set` gives linear; the shader wants sRGB
-      const mask = [tune.queryText, tune.queryCurve].join();
-      if (lost && mask !== masked) {
-        masked = mask;
-        pupilMask(tune.queryText, tune.queryCurve, uniforms.uMask.value.image);
-        uniforms.uMask.value.needsUpdate = true;
-      }
       // The ball ends under the thinner (lower) lid, where it is still solid, so no gap and no ball shows through the blur.
       const t = Math.max(0.005, tune.lid * 0.8 * (1 - soft) - 0.02);
       uniforms.uOuter.value.set(OPENING.w + t * 1.3, OPENING.h + t);

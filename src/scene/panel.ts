@@ -32,13 +32,17 @@ export async function openPanel(lost: boolean) {
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
   if (lost) {
     const query = gui.addFolder("query");
-    query.add(tune, "query", ["solid", "eye"]).name("query");
     query.add(tune, "queryText", ["?", "404"]).name("text");
     query.add(tune, "querySize", 0.5, 3).name("size");
     query.add(tune, "queryThick", 0.05, 0.4).name("thickness");
     query.add(tune, "queryCurve", 0.5, 1.6).name("curve");
     query.addColor(tune, "queryColor").name("colour");
-    query.addColor(tune, "pupilColor").name("pupil colour");
+    query.add(tune, "queryMetal", 0, 1).name("metal");
+    query.add(tune, "queryRough", 0, 1).name("roughness");
+    query.add(tune, "queryCoat", 0, 1).name("lacquer");
+    query.add(tune, "glintOn").name("glint");
+    query.add(tune, "glint", 0, 6).name("glint strength");
+    query.add(tune, "glintEvery", 1, 12).name("glint every (s)");
   }
   const sky = gui.addFolder("sky");
   sky.add(tune, "warp", 0, 10);

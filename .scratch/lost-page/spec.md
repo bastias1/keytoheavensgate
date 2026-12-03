@@ -14,13 +14,14 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 - Same as the Front Page: "Heavensgate", same loop, `aria-label="Heavensgate"`. On this page it links to `/`.
 - Tab title "Not found · Heavensgate". A screen-reader-only "Page not found".
 
-## Query (two versions, to test)
+## Query
 
-`?tune` has a Query switch: **solid** or **eye**, starting on solid, and a **text** switch: **?** or **404**. Both come from one set of strokes (`glyph` in `src/scene/query.ts`): "?" is a curved hook, stem and dot; "404" is straight-stroked fours round an oval nought. Any other text would need a font's outlines (the page only has Instrument Sans as WOFF2, which nothing installed can read), so it isn't offered. Once the user picks one, the other is deleted, code and all.
+A solid sign where the Eye would be: **404** by default; `?tune` can switch it to **?**. Both come from one set of strokes (`glyph` in `src/scene/query.ts`): "404" is straight-stroked fours round an oval nought; "?" is a curved hook, stem and dot. (An eye version with the sign as its pupil was tried and dropped for the solid one, 2026-12-03.)
 
-- **Solid**: the strokes as tubes with rounded ends and balls for dots, matte white like the Bands, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. It doesn't blink. Under reduced motion it only follows the cursor. `?tune`: size, thickness, curve, colour.
-- **Eye**: the Front Page's Eye with the strokes drawn dark across the round iris as its pupil (a mask texture, shrunk to fit inside the iris), upright as the Eye turns. `?tune`: the pupil's colour. Everything else is the Eye as it is, blinking and following the cursor included.
-- Both: the Halo behind it and the sky bending around it, as on the Front Page.
+- The strokes are tubes with rounded ends and balls for dots, casting and receiving soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
+- Shine: a glossy, clear-lacquered metal that mirrors the sky, and a glint: a soft diagonal band of light, in the Whisper glow's colour, sweeping across it every few seconds (it stops under reduced motion).
+- `?tune`: text, size, thickness, curve (the "?"'s hook), colour, metal, roughness, lacquer, glint (toggle, strength, how often).
+- The Halo stays behind it and the sky bends around it, as on the Front Page.
 
 ## Bands
 
@@ -40,6 +41,6 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 
 ## Open
 
-- Pick solid or eye, then delete the other (`query.ts` or the `uQuery` pupil in `eye.ts`, the `lost` flag of `createEye`, the switch in `tune.ts`/`panel.ts`) and retake `still-lost.webp`. The current one shows solid.
-- The solid "?" is pale against the Halo: tune the Halo or its look before picking.
+- The user wants the 404 in a real font instead of the strokes. The page only has its fonts as WOFF2, which nothing installed can read, so it needs a TTF/OTF downloaded (with the user's OK), converted once to three.js's font format, and extruded (`TextGeometry`, already in three).
+- Retake `still-lost.webp` once the 404's font and look are settled. The current one shows the old matte "?".
 - The Band lines still need the user's approval.

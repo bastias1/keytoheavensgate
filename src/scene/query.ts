@@ -7,7 +7,7 @@ const END = 2.8; // the "?"'s hook's open end, in radians round its centre
 /**
  * The Query's strokes, about 1.7 tall and centred on 0, as curves and dots: "?" (a hook from its upper-left end, over
  * the top and down to the middle, then a stem and a dot) or "404" (straight-stroked fours round an oval nought).
- * `curve` widens the "?"'s hook. Both Queries draw from these: the solid one as tubes, the eye's pupil as a mask.
+ * `curve` widens the "?"'s hook.
  */
 export function glyph(text: string, curve: number): { curves: THREE.Curve<THREE.Vector3>[]; dots: THREE.Vector3[] } {
   if (text === "404") {
@@ -30,19 +30,53 @@ export function glyph(text: string, curve: number): { curves: THREE.Curve<THREE.
 
 const closed = (c: THREE.Curve<THREE.Vector3>) => c instanceof THREE.CatmullRomCurve3 && c.closed;
 
-/** The Lost Page's solid Query: the strokes as tubes, matte like the Bands, with rounded ends and round dots. */
+const SWEEP = 0.9; // seconds a glint takes to cross
+const REACH = 4; // the glint runs from this far left of the centre to this far right, in world units
+
+/** Adds the glint to `m`: a soft diagonal band of light, at world position `uGlint` along x + 0.6y, added on top of the lit colour. */
+function glinting<T extends THREE.Material>(m: T, uniforms: { uGlint: { value: number }; uGlintColor: { value: THREE.Color } }) {
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vGlintPos;`)
+      .replace("#include <project_vertex>", `#include <project_vertex>
+  vGlintPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vGlintPos;
+uniform float uGlint;
+uniform vec3 uGlintColor;`)
+      .replace(
+        "#include <opaque_fragment>",
+        `float d = (vGlintPos.x + 0.6 * vGlintPos.y - uGlint) * 3.0;
+  outgoingLight += uGlintColor * exp(-d * d);
+  #include <opaque_fragment>`,
+      );
+  };
+  return m;
+}
+
+/** The Lost Page's Query: the strokes as tubes with rounded ends and round dots, glossy, a glint sweeping across now and then. */
 export function createQuery() {
   const group = new THREE.Group(); // turns toward the cursor, set by the scene
   const strokes = new THREE.Group(); // in the strokes' own units, scaled to `tune.querySize`
   group.add(strokes);
-  const material = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55 });
+  const glint = { uGlint: { value: -REACH }, uGlintColor: { value: new THREE.Color() } };
+  const material = glinting(new THREE.MeshPhysicalMaterial({ color: 0xf4f4f2 }), glint);
   let built = "";
   return {
     group,
-    /** Rocks slowly, as if puzzled; `time` stands still under reduced motion. Rebuilt only when a slider moves. */
+    /** Rocks slowly, as if puzzled, and glints; `time` stands still under reduced motion. Rebuilt only when a slider moves. */
     update(time: number) {
       group.rotation.z = Math.sin(time * 0.7) * 0.12;
       material.color.set(tune.queryColor);
+      material.metalness = tune.queryMetal;
+      material.roughness = tune.queryRough;
+      material.clearcoat = tune.queryCoat;
+      const t = time % Math.max(tune.glintEvery, SWEEP); // seconds into this glint's period; it crosses at the start
+      glint.uGlint.value = t < SWEEP ? -REACH + (2 * REACH * t) / SWEEP : -REACH;
+      glint.uGlintColor.value.set(tune.glowColor).multiplyScalar(tune.glintOn ? tune.glint : 0);
       strokes.scale.setScalar(tune.querySize);
       const key = [tune.queryText, tune.querySize, tune.queryThick, tune.queryCurve].join();
       if (key === built) return;

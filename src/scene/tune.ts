@@ -23,13 +23,17 @@ export const tune = {
   lid: 0.4, // thickness of the lid's rim
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
-  query: "solid", // the Lost Page's Query: "solid" (a white "?") or "eye" (the Eye with a "?" pupil), on test
-  queryText: "?", // what the Query reads: "?" or "404"
-  querySize: 1.5, // the solid "?": its height scale
+  queryText: "404", // what the Lost Page's Query reads: "?" or "404"
+  querySize: 1.5, // its height scale
   queryThick: 0.17, // its stroke radius
   queryCurve: 1, // how wide its hook is
   queryColor: "#f4f4f2", // its colour
-  pupilColor: "#010101", // the eye Query's "?" pupil colour
+  queryMetal: 0.6, // how metallic it is (it mirrors the sky)
+  queryRough: 0.25, // how rough: lower is glossier
+  queryCoat: 1, // a clear lacquer over it, for a second, sharper highlight
+  glintOn: true, // a band of light sweeps across it now and then, in the Whisper glow's colour
+  glint: 2, // its brightness
+  glintEvery: 4, // seconds from one glint to the next
   warp: 1, // strength of the bend round the eye
   fringeOn: true, // the colour fringe round the warp
   fringe: 0.6, // its strength
