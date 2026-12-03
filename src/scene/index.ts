@@ -28,13 +28,26 @@ export function startScene(canvas: HTMLCanvasElement) {
   scene.environmentIntensity = 0.55;
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-4, 6, 5);
+  // Soft shadows give the lid folds and the bands their depth.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 25 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 4;
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb8c8d8, 1.1));
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   const clouds = createClouds();
-  const eye = createEye(PHRASES);
+  const eye = createEye(PHRASES, sun.position);
   const bands = createBands();
   scene.add(clouds.mesh, eye.group, bands.group);
+  for (const g of [eye.group, bands.group])
+    g.traverse((o) => {
+      if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
+    });
 
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const warp = createWarp(target);
