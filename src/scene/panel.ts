@@ -53,13 +53,14 @@ export async function openPanel(lost: boolean, restart: () => void) {
   sky.add(tune, "fringeOn").name("fringe");
   sky.add(tune, "fringe", 0, 4).name("fringe strength");
   sky.add(tune, "clouds", 0.4, 1.6);
-  // The device's budget (quality.ts). Pixel density and octaves act at once; the rest rebuild the scene on release.
+  // The device's budget (quality.ts). Pixel density, octaves and sky scale act at once; the rest rebuild the scene on release.
   const q = gui.addFolder("quality");
   q.add(quality, "tier", Object.keys(TIERS)).onChange((t: Tier) => (setTier(t), restart()));
   q.add(quality, "watchdog").name("watchdog");
   q.add(quality, "density").name("density now").listen().disable();
   q.add(quality, "pixelDensity", 0.5, 3, 0.25).name("density cap");
   q.add(quality, "cloudOctaves", 1, 8, 1).name("cloud octaves");
+  q.add(quality, "skyScale", 0.25, 1, 0.05).name("sky scale");
   const rebuild = [
     q.add(quality, "msaa", [0, 2, 4, 8]).name("msaa"),
     q.add(quality, "shadowSize", [512, 1024, 2048, 4096]).name("shadow map"),

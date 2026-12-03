@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { LENS_GLSL, lens } from "./warp";
 
 // Inside the clouds: layers of soft cumulus that swell past the viewer, the site's blue in the gaps.
-// Drawn first, at the far plane, behind everything.
+// Drawn small into the sky's own target, which the scene shows as its background (frame.ts).
 const FRAGMENT = /* glsl */ `
 ${LENS_GLSL}
 uniform vec2 uRes;

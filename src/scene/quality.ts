@@ -9,6 +9,7 @@ export const TIERS = {
     msaa: 4, // samples per pixel in the scene's render target; 0 is off
     shadowSize: 2048, // the sun's shadow map, a side (the shadows' softness is scaled to keep them as soft)
     cloudOctaves: 5, // layers of noise in each cloud
+    skyScale: 0.5, // the sky's resolution, as a share of the canvas's (the clouds are soft)
     bandSegments: 256, // segments round each Band
     ballSegments: 128, // segments round the eyeball (3/4 as many top to bottom)
     lidColumns: 192, // columns along each lid
@@ -20,6 +21,7 @@ export const TIERS = {
     msaa: 0,
     shadowSize: 1024,
     cloudOctaves: 4,
+    skyScale: 0.5,
     bandSegments: 128,
     ballSegments: 64,
     lidColumns: 96,
@@ -30,7 +32,7 @@ export const TIERS = {
 
 /**
  * The tier's values the scene builds with, set by `settleTier` before anything is built. `?tune` edits them: the pixel
- * density and the cloud octaves take effect at once, the rest when the scene restarts.
+ * density, the cloud octaves and the sky scale take effect at once, the rest when the scene restarts.
  */
 export const quality = {
   tier: "" as Tier | "",
