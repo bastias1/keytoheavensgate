@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { SWEEP, lineAt } from "./lines";
+import { quality } from "./quality";
 import { tune } from "./tune";
 import { LENS_GLSL, lens } from "./warp";
 
@@ -60,7 +61,7 @@ function wrap(canvas: HTMLCanvasElement, mirror: boolean) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   if (mirror) map.repeat.x = -1; // seen from inside, the cylinder's texture would read mirrored
-  map.anisotropy = 8;
+  map.anisotropy = quality.anisotropy;
   return map;
 }
 
@@ -182,13 +183,13 @@ ${LENS_GLSL}`)
 }
 
 function band(text: string, radius: number, width: number, lines: string[], reveal: boolean) {
-  const inner = whisper(lines, radius, width, 64, 2048, true, reveal);
-  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, 4096, false, reveal);
+  const inner = whisper(lines, radius, width, 64, quality.whisperWidth / 2, true, reveal);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
   const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit }));
   const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
   const g = new THREE.Group();
-  const seg = 256;
+  const seg = quality.bandSegments;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
   const inside = new THREE.CylinderGeometry(radius - THICK, radius - THICK, width, seg, 1, true);
   const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit }));

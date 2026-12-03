@@ -5,6 +5,7 @@ import { createClouds } from "./clouds";
 import { createEye } from "./eye";
 import { openPanel } from "./panel";
 import { createQuery } from "./query";
+import { TIERS, createWatchdog, quality, settleTier } from "./quality";
 import { tune } from "./tune";
 import { createWarp, lens } from "./warp";
 
@@ -16,9 +17,11 @@ const IDLE_MS = 3000;
 /**
  * Starts the scene on `canvas`, once Gate Script has loaded (the carvings are drawn with it): the Front Page's, or with
  * `lost` the Lost Page's, its Query in place of the Eye and its own lines on the Bands.
+ * `restart` starts it again from scratch; the `?tune` panel calls it when a value the scene is built with changes.
  * Returns a stop function, or null when WebGL is missing or software-only.
  */
-export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
+export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: () => void) {
+  settleTier();
   if (lost) tune.innerOn = false; // the user's Lost Page look has no inner bands; the Front Page keeps them
   let renderer: THREE.WebGLRenderer;
   try {
@@ -35,13 +38,13 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
   sun.position.set(-4, 6, 5);
   // Soft shadows give the lids and the bands their depth.
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // three r187 dropped PCFSoftShadowMap; PCF with a radius is soft
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
   Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 25 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = 4;
+  sun.shadow.radius = (4 * quality.shadowSize) / TIERS.full.shadowSize; // in shadow-map texels, so a smaller map stays as soft
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb8c8d8, 1.1));
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -57,16 +60,19 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
       if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
     });
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality.msaa });
   const warp = createWarp(target);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = new THREE.Vector2(); // where the eye wants to look, -1..1 on each axis
   const look = new THREE.Vector2(); // where it looks now, eased toward `pointer`
   let lastMove = -Infinity;
+  let watchdog = createWatchdog();
+  let limit = Infinity; // the pixel density the watchdog allows
+  const density = () => Math.min(devicePixelRatio, quality.pixelDensity, limit);
 
   const resize = () => {
-    const dpr = Math.min(devicePixelRatio, 1.5);
+    const dpr = (quality.density = density());
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
@@ -93,6 +99,9 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // the first frame's timestamp can predate `last`
     last = now;
     if (!still.matches) time += dt;
+    if (quality.watchdog) limit = watchdog.step(dt, quality.density);
+    else [limit, watchdog] = [Infinity, createWatchdog()]; // turned back on, it starts afresh
+    if (density() !== quality.density) resize();
 
     // Idle: the eye drifts on its own, except under reduced motion. (It still follows the cursor then; the visitor moves it.)
     const want = !still.matches && now - lastMove > IDLE_MS
@@ -112,6 +121,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
     bands.update(still.matches ? 0 : dt);
     clouds.uniforms.uTime.value = time;
     clouds.uniforms.uDensity.value = tune.clouds;
+    clouds.uniforms.uOctaves.value = quality.cloudOctaves;
     lens.uLensTime.value = time;
     lens.uLensStrength.value = tune.warp;
     warp.uniforms.uFringe.value = tune.fringeOn ? tune.fringe : 0;
@@ -124,7 +134,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
 
   let panel: { destroy(): void } | null = null;
   let stopped = false;
-  openPanel(lost).then((p) => (stopped ? p?.destroy() : (panel = p)));
+  openPanel(lost, restart).then((p) => (stopped ? p?.destroy() : (panel = p)));
   resize();
   frame = requestAnimationFrame(tick);
   addEventListener("resize", resize);

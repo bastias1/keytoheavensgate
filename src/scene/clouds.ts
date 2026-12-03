@@ -7,6 +7,7 @@ const FRAGMENT = /* glsl */ `
 ${LENS_GLSL}
 uniform vec2 uRes;
 uniform float uTime, uDensity;
+uniform int uOctaves; // the device's budget for noise layers (quality.ts)
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -16,7 +17,12 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
   float v = 0.0, a = 0.5;
   mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = r * p * 2.03 + 11.0; a *= 0.5; }
+  for (int i = 0; i < 8; i++) { // 8: the most octaves the ?tune slider offers
+    if (i >= uOctaves) break;
+    v += a * noise(p);
+    p = r * p * 2.03 + 11.0;
+    a *= 0.5;
+  }
   return v;
 }
 
@@ -49,7 +55,7 @@ void main() {
 
 export function createClouds() {
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...lens, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uDensity: { value: 1 } },
+    uniforms: { ...lens, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uDensity: { value: 1 }, uOctaves: { value: 5 } },
     vertexShader: "void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }",
     fragmentShader: FRAGMENT,
     depthWrite: false,

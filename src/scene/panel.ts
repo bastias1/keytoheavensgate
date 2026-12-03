@@ -1,7 +1,11 @@
+import { TIERS, type Tier, quality, setTier } from "./quality";
 import { tune } from "./tune";
 
-/** Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds. */
-export async function openPanel(lost: boolean) {
+/**
+ * Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds.
+ * `restart` rebuilds the scene, for the values it is built with.
+ */
+export async function openPanel(lost: boolean, restart: () => void) {
   if (process.env.NODE_ENV === "production" || !location.search.includes("tune")) return null;
   const { default: GUI } = await import("lil-gui");
   const gui = new GUI({ title: "tune" });
@@ -49,6 +53,23 @@ export async function openPanel(lost: boolean) {
   sky.add(tune, "fringeOn").name("fringe");
   sky.add(tune, "fringe", 0, 4).name("fringe strength");
   sky.add(tune, "clouds", 0.4, 1.6);
-  gui.add({ copy: () => navigator.clipboard.writeText(JSON.stringify(tune, null, 2)) }, "copy").name("copy settings");
+  // The device's budget (quality.ts). Pixel density and octaves act at once; the rest rebuild the scene on release.
+  const q = gui.addFolder("quality");
+  q.add(quality, "tier", Object.keys(TIERS)).onChange((t: Tier) => (setTier(t), restart()));
+  q.add(quality, "watchdog").name("watchdog");
+  q.add(quality, "density").name("density now").listen().disable();
+  q.add(quality, "pixelDensity", 0.5, 3, 0.25).name("density cap");
+  q.add(quality, "cloudOctaves", 1, 8, 1).name("cloud octaves");
+  const rebuild = [
+    q.add(quality, "msaa", [0, 2, 4, 8]).name("msaa"),
+    q.add(quality, "shadowSize", [512, 1024, 2048, 4096]).name("shadow map"),
+    q.add(quality, "bandSegments", 32, 512, 16).name("band segments"),
+    q.add(quality, "ballSegments", 16, 256, 8).name("eye segments"),
+    q.add(quality, "lidColumns", 24, 384, 8).name("lid columns"),
+    q.add(quality, "whisperWidth", [1024, 2048, 4096, 8192]).name("whisper width"),
+    q.add(quality, "anisotropy", [1, 2, 4, 8, 16]).name("anisotropy"),
+  ];
+  for (const c of rebuild) c.onFinishChange(restart);
+  gui.add({ copy: () => navigator.clipboard.writeText(JSON.stringify({ ...tune, quality }, null, 2)) }, "copy").name("copy settings");
   return gui;
 }
