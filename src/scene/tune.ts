@@ -18,9 +18,9 @@ export const tune = {
   halo: 1.7, // its brightness
   haloSize: 1, // its size
   haloEdgeOn: true, // the lids' outer edges blur into the Halo
-  haloEdge: 0.5, // how much of each lid fades out toward its border
+  haloEdge: 0.6, // how much of each lid fades out toward its border
   shine: 0.6, // the eye's wet highlights
-  lid: 0.15, // thickness of the lid's rim
+  lid: 0.4, // thickness of the lid's rim
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
   warp: 1, // strength of the bend round the eye

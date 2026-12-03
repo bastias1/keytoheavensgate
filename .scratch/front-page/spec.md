@@ -45,7 +45,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Open
 
-- Defaults in `tune.ts` are the user's tuned values (2026-12-03), except the lid-edge blur (0.5 of the lid), a first guess. `still.webp` still shows the look before the inner bands: refresh it (the capture needs the Browser pane visible).
+- Defaults in `tune.ts` are the user's tuned values (2026-12-03), including the lid-edge blur (0.6 of the lid) and lid thickness 0.4. `still.webp` shows this look.
 - Parked ideas for the empty space round the Eye: a tight ring of floating Gate Script just outside the lids; small motes of light pulled in by the lens.
 - The band phrases (`PHRASES` and the Whisper lines `WHISPERS` in `src/scene/bands.ts`) still need the user's approval. The current drafts: paraphrases of Ezekiel 1, "a wheel within a wheel", "nothing passes the gate unseen", "key to heavens gate".
 - Vercel project and the Cloudflare record are not set up yet.
