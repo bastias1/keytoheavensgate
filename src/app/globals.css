@@ -14,9 +14,14 @@
 /* A frame of the scene: shown until it draws, and instead of it without WebGL. */
 body {
   background:
-    url("/still.webp") center / cover no-repeat,
+    var(--still, url("/still.webp")) center / cover no-repeat,
     linear-gradient(to bottom, #8cc0e0, #cfe4f2 45%, #f6f9fb);
   color: #1f2a33;
+}
+
+/* The Lost Page has its own frame, so the Eye never shows there. */
+body:has([data-lost]) {
+  --still: url("/still-lost.webp");
 }
 
 @keyframes caret {

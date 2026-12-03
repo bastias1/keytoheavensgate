@@ -1,7 +1,7 @@
 import { tune } from "./tune";
 
 /** Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds. */
-export async function openPanel() {
+export async function openPanel(lost: boolean) {
   if (process.env.NODE_ENV === "production" || !location.search.includes("tune")) return null;
   const { default: GUI } = await import("lil-gui");
   const gui = new GUI({ title: "tune" });
@@ -30,6 +30,20 @@ export async function openPanel() {
   eye.add(tune, "lid", 0.04, 0.4);
   eye.add(tune, "blinkOn").name("blink");
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
+  if (lost) {
+    const query = gui.addFolder("query");
+    query.add(tune, "queryText").name("text");
+    query.add(tune, "querySize", 0.5, 4).name("size");
+    query.add(tune, "queryDepth", 0.02, 1.5).name("depth");
+    query.add(tune, "queryBevel", 0, 0.2).name("bevel");
+    query.addColor(tune, "queryColor").name("colour");
+    query.add(tune, "queryMetal", 0, 1).name("metal");
+    query.add(tune, "queryRough", 0, 1).name("roughness");
+    query.add(tune, "queryCoat", 0, 1).name("lacquer");
+    query.add(tune, "glintOn").name("glint");
+    query.add(tune, "glint", 0, 6).name("glint strength");
+    query.add(tune, "glintEvery", 1, 12).name("glint every (s)");
+  }
   const sky = gui.addFolder("sky");
   sky.add(tune, "warp", 0, 10);
   sky.add(tune, "fringeOn").name("fringe");

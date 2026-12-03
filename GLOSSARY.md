@@ -6,16 +6,24 @@ The public artwork at Heavensgate's bare domain. The video service itself has it
 The public page at the bare domain, apart from the app: an artwork carrying only the Heavensgate name, with no way in.
 _Avoid_: Landing page, homepage, splash page
 
+**Lost Page**:
+What a visitor sees at any address on the domain other than the Front Page: the same artwork, with the Query in place of the Eye and Bands carved with lines about being lost. Its title leads back to the Front Page.
+_Avoid_: 404 page, error page, not-found page
+
 **Gate Script**:
 Heavensgate's own invented alphabet, one symbol per letter, used where text should look cryptic rather than be read.
 _Avoid_: Fantasy font, runes, glyphs
 
 **Ophanim**:
-The Front Page's centrepiece: the Eye with the Bands turning around it.
+The centrepiece: the Bands turning around a centre, which is the Eye on the Front Page and the Query on the Lost Page.
 _Avoid_: Wheel, gyroscope, object
 
 **Eye**:
 The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
+
+**Query**:
+The solid letters at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: "404".
+_Avoid_: Question mark icon, symbol
 
 **Halo**:
 The soft light behind the Eye, spilling past its lids into the sky, blurring the lids' outer edges into it.

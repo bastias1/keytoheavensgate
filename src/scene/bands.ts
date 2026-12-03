@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SWEEP, lineAt } from "./lines";
 import { tune } from "./tune";
 import { LENS_GLSL, lens } from "./warp";
 
@@ -19,14 +20,21 @@ const WHISPERS = [
   ["four faces and four wings", "the spirit of life was in them", "lightning went forth", "as a flash of fire"],
   ["the heavens were opened", "the gate looks both ways", "keep what is behind it", "the eye never closes"],
 ];
-const HOLD = 3.2; // seconds a line holds before it changes
-const SWEEP = 0.07; // seconds between one symbol changing and the next, so the change runs from the start of the line to its end
-
-/** Line `from` turning into `to`, `t` seconds in: the symbols change one after another, left to right. */
-function morph(from: string, to: string, t: number) {
-  const n = Math.min(to.length, Math.floor(t / SWEEP));
-  return to.slice(0, n) + from.slice(n);
-}
+// The Lost Page's lines, the same shape: a phrase per band and its Whispers.
+const LOST_PHRASES = [
+  "404 not found",
+  "???",
+  "this path was never carved",
+  "the gate does not know this address",
+  "what were you looking for",
+];
+const LOST_WHISPERS = [
+  ["404", "not found", "nothing here", "the page is gone"],
+  ["???", "where", "lost?", "? ? ?"],
+  ["no wheel turns here", "the eye found nothing", "an empty room in the sky", "a door that opens on cloud"],
+  ["you took a wrong turn", "the road ends in cloud", "turn back", "the way is behind you"],
+  ["what did you seek", "it was never here", "or it was moved", "404 404 404"],
+];
 
 /** radius, width, spin (rad/s; the sign is the direction), tilt of the band's axis */
 const BANDS: [number, number, number, [number, number, number]][] = [
@@ -59,9 +67,9 @@ function wrap(canvas: HTMLCanvasElement, mirror: boolean) {
 /**
  * The Whisper's textures: the current line repeated round the band (`map`), redrawn only when it changes, and the
  * glow of the symbols just changed (`glow`, half size since it is soft): each flares as the change reaches it and
- * cools over the next `tune.glowTrail` symbols.
+ * cools over the next `tune.glowTrail` symbols. With `reveal` (the Lost Page) the lines turn readable in turn (`lineAt`).
  */
-function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean) {
+function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean, reveal: boolean) {
   const L = Math.max(...lines.map((l) => l.length));
   const pool = lines.map((l) => l.padEnd(L)); // equal lengths, so every symbol has a partner to morph into
   const W = Math.min(maxW, Math.round((H * (2 * Math.PI * radius)) / width));
@@ -73,8 +81,11 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   glowCanvas.width = W / 2;
   glowCanvas.height = H / 2;
   const gctx = glowCanvas.getContext("2d")!;
+  const gate = `${H * 0.5}px "Gate Script"`;
+  // The page's own sans (next/font names the family), for the symbols turned readable.
+  const read = `${H * 0.5}px ${getComputedStyle(document.documentElement).getPropertyValue("--font-instrument")}`;
   for (const c of [ctx, gctx]) {
-    c.font = `${H * 0.5}px "Gate Script"`;
+    c.font = gate;
     c.textBaseline = "middle";
   }
   const step = ctx.measureText(`${pool[0]} - `).width;
@@ -83,22 +94,41 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   const glow = wrap(glowCanvas, mirror);
   const y = H / 2 + H * 0.06;
   let shown = "", lit = "";
-  const draw = (text: string) => {
-    if (text === shown) return;
-    shown = text;
+  /** Writes symbol `i` of `text` on `c`, in its Gate Script place in a copy starting at `x0`; a readable one is centred there. */
+  const put = (c: CanvasRenderingContext2D, text: string, i: number, x0: number, readable: boolean) => {
+    const x = x0 + ctx.measureText(text.slice(0, i)).width; // `ctx` is always back on Gate Script when measuring
+    if (!readable) return c.fillText(text[i], x, y);
+    const w = ctx.measureText(text[i]).width;
+    c.font = read;
+    c.textAlign = "center";
+    c.fillText(text[i], x + w / 2, y);
+    c.font = gate;
+    c.textAlign = "start";
+  };
+  const draw = (text: string, [a, b]: [number, number]) => {
+    const key = `${text}|${a}|${b}`;
+    if (key === shown) return;
+    shown = key;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, W, H);
     ctx.scale(W / (copies * step), 1);
     ctx.fillStyle = "#17191c";
-    for (let i = 0; i < copies; i++) ctx.fillText(`${text} - `, i * step, y);
+    for (let k = 0; k < copies; k++) {
+      if (a === b) {
+        ctx.fillText(`${text} - `, k * step, y);
+        continue;
+      }
+      for (let i = 0; i < L; i++) put(ctx, text, i, k * step, i >= a && i < b);
+      ctx.fillText(" - ", k * step + ctx.measureText(text).width, y);
+    }
     map.needsUpdate = true;
   };
   /** Lights the symbols of `text` up to `n`, brightest at `n`; `n` < 0 lights none. */
-  const drawGlow = (text: string, n: number) => {
+  const drawGlow = (text: string, n: number, [a, b]: [number, number]) => {
     const trail = Math.round(tune.glowTrail);
     const on = n >= 0 && n < L + trail;
-    const key = on ? `${text}|${n}|${trail}|${tune.glowColor}` : "";
+    const key = on ? `${text}|${n}|${a}|${b}|${trail}|${tune.glowColor}` : "";
     if (key === lit) return;
     lit = key;
     gctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -112,27 +142,21 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
       for (let i = Math.max(0, n - trail + 1); i <= Math.min(n, L - 1); i++) {
         if (text[i] === " ") continue;
         gctx.globalAlpha = 1 - (n - i) / trail;
-        const x = ctx.measureText(text.slice(0, i)).width;
-        for (let c = 0; c < copies; c++) gctx.fillText(text[i], c * step + x, y);
+        for (let c = 0; c < copies; c++) put(gctx, text, i, c * step, i >= a && i < b);
       }
     }
     glow.needsUpdate = true;
   };
-  draw(pool[0]);
+  draw(pool[0], [0, 0]);
   return {
     map,
     glow,
     /** `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the glow. */
     update(clock: number, moving: boolean) {
-      const cycle = HOLD + L * SWEEP;
-      const k = Math.floor(clock / cycle), t = clock - k * cycle;
-      const from = pool[k % pool.length], to = pool[(k + 1) % pool.length];
-      const text = t < HOLD ? from : morph(from, to, t - HOLD);
-      draw(text);
-      // Seconds since the last change began: the glow trails it into the next hold. The first hold has no change behind it.
-      const since = t >= HOLD ? t - HOLD : k > 0 ? t + L * SWEEP : -1;
-      // `morph` has changed the symbols before `since / SWEEP`, so the newest changed one is just before it.
-      drawGlow(text, tune.glowOn && moving && since >= 0 ? Math.floor(since / SWEEP) - 1 : -1);
+      const { text, readable, since } = lineAt(pool, clock, reveal);
+      draw(text, readable);
+      // The symbols before `since / SWEEP` have changed, so the newest changed one is just before it.
+      drawGlow(text, tune.glowOn && moving && since >= 0 ? Math.floor(since / SWEEP) - 1 : -1, readable);
     },
   };
 }
@@ -157,9 +181,9 @@ ${LENS_GLSL}`)
   return m;
 }
 
-function band(text: string, radius: number, width: number, lines: string[]) {
-  const inner = whisper(lines, radius, width, 64, 2048, true);
-  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, 4096, false);
+function band(text: string, radius: number, width: number, lines: string[], reveal: boolean) {
+  const inner = whisper(lines, radius, width, 64, 2048, true, reveal);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, 4096, false, reveal);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
   const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit }));
   const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
@@ -178,15 +202,17 @@ function band(text: string, radius: number, width: number, lines: string[]) {
   return { group: g, whispers: [inner, outer], glowing: [face, whispers] };
 }
 
-export function createBands() {
+/** `lost`: carry the Lost Page's lines instead of the Front Page's. */
+export function createBands(lost: boolean) {
+  const [phrases, whispers] = lost ? [LOST_PHRASES, LOST_WHISPERS] : [PHRASES, WHISPERS];
   const group = new THREE.Group();
   // Each clock runs at its own slider speed, so moving a slider never makes a band jump.
   let spinT = 0, driftT = 0, whisperT = 0;
   const make = (inner: boolean) => ([radius, width, speed, tilt]: (typeof BANDS)[number], nth: number) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
-    const text = inner ? (nth + 3) % PHRASES.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing } = band(PHRASES[text], radius, width, WHISPERS[text]);
+    const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
+    const { group: ring, whispers: w, glowing } = band(phrases[text], radius, width, whispers[text], lost);
     pivot.add(ring);
     group.add(pivot);
     return { pivot, ring, w, glowing, speed, tilt, inner, nth };

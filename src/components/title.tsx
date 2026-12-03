@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const WORD = "Heavensgate";
@@ -28,8 +29,11 @@ export function titleAt(ms: number) {
   return { shown: d < DELETE ? Math.floor((1 - d / DELETE) * n) : 0, gate: () => false };
 }
 
-/** The page's only words: "Heavensgate", written in Gate Script, turning readable, then deleted, on a loop. */
-export function Title() {
+/**
+ * The page's only words: "Heavensgate", written in Gate Script, turning readable, then deleted, on a loop.
+ * `home`: it links back to the Front Page (on the Lost Page).
+ */
+export function Title({ home = false }: { home?: boolean }) {
   // null: the readable word, still. That is the first paint, and all that reduced motion ever shows.
   const [ms, setMs] = useState<number | null>(null);
 
@@ -42,14 +46,26 @@ export function Title() {
 
   const still = ms === null;
   const { shown, gate } = titleAt(ms ?? TYPE + REVEAL);
-  return (
-    <h1 aria-label={WORD} className="fixed top-6 left-6 z-10 flex h-7 items-center text-lg font-medium tracking-[0.02em] sm:top-8 sm:left-10">
+  const letters = (
+    <>
       {[...WORD.slice(0, shown)].map((c, i) => (
         <span key={i} aria-hidden className={gate(i) ? "font-gate" : undefined}>
           {c}
         </span>
       ))}
       {!still && <span aria-hidden className="ml-0.5 h-5 w-px bg-current [animation:caret_1s_steps(1)_infinite]" />}
+    </>
+  );
+  // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the h1.
+  return (
+    <h1 aria-label={home ? undefined : WORD} className="fixed top-6 left-6 z-10 flex h-7 items-center text-lg font-medium tracking-[0.02em] sm:top-8 sm:left-10">
+      {home ? (
+        <Link href="/" aria-label={WORD} className="flex h-full items-center">
+          {letters}
+        </Link>
+      ) : (
+        letters
+      )}
     </h1>
   );
 }
