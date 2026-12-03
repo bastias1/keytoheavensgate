@@ -19,6 +19,7 @@ const IDLE_MS = 3000;
  * Returns a stop function, or null when WebGL is missing or software-only.
  */
 export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
+  if (lost) tune.innerOn = false; // the user's Lost Page look has no inner bands; the Front Page keeps them
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, failIfMajorPerformanceCaveat: true });
@@ -106,7 +107,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean) {
       // The Query turns toward the cursor as the lids do.
       query.group.rotation.x = eye.group.rotation.x;
       query.group.rotation.y = eye.group.rotation.y;
-      query.update(time);
+      query.update(still.matches ? 0 : dt, time, still.matches);
     }
     bands.update(still.matches ? 0 : dt);
     clouds.uniforms.uTime.value = time;

@@ -16,8 +16,9 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 
 ## Query
 
-Solid letters where the Eye would be: **404** by default, any text typed into `?tune`. They're Instrument Sans at the title's weight (500), extruded with bevelled edges (three's `TextGeometry`). The page only has the font as WOFF2, which nothing installed can read, so `scripts/fonts/InstrumentSans.ttf` (OFL, from github.com/google/fonts, licence beside it) is converted by `node scripts/build-query-font.mjs` into `public/fonts/query-font.json` (printable ASCII), which only the Lost Page loads. (Before that: hand-built tube strokes for "?" and "404", and an eye version with the sign as its pupil; both dropped 2026-12-03.)
+Solid letters where the Eye would be: **NOT FOUND** by default (the user's tuned look, 2026-12-03), any text typed into `?tune`. They're Instrument Sans at the title's weight (500), extruded with bevelled edges (three's `TextGeometry`). The page only has the font as WOFF2, which nothing installed can read, so `scripts/fonts/InstrumentSans.ttf` (OFL, from github.com/google/fonts, licence beside it) is converted by `node scripts/build-query-font.mjs` into `public/fonts/query-font.json` (printable ASCII), and Gate Script's `.otf` into `public/fonts/query-gate.json`; only the Lost Page loads them. (Before that: hand-built tube strokes for "?" and "404", and an eye version with the sign as its pupil; both dropped 2026-12-03.)
 
+- Like a Whisper, the word comes in as Gate Script, turns readable letter by letter, left to right, holds, turns back to Gate Script the same way, and so on (`lineAt` with the word as its only line, at the Whisper speed). Each letter is its own mesh with both shapes; the Gate Script symbol is centred where the readable letter stands. Changing letters glow with the Whisper glow's trail. Under reduced motion the word stays readable.
 - The letters cast and receive soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
 - Shine: a glossy, clear-lacquered metal that mirrors the sky, and a glint: a soft diagonal band of light, in the Whisper glow's colour, sweeping across it every few seconds (it stops under reduced motion).
 - `?tune`: text, size, depth, bevel, colour, metal, roughness, lacquer, glint (toggle, strength, how often).
@@ -41,5 +42,6 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 
 ## Open
 
-- The flat letter faces mirror one bright patch of sky, so in the default white the 404 is pale against the Halo; a colour (gold reads well) or less metal helps. `still-lost.webp` shows the defaults: retake it once the look is tuned.
+- The Lost Page has no inner Bands (the user's tuned look); `startScene` turns them off there, since the Front Page keeps them and both pages share `tune`.
+- In white the letters are pale against the Halo (their flat faces mirror one bright patch of sky); a colour helps if that matters.
 - The Band lines still need the user's approval.

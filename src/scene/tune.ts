@@ -23,16 +23,16 @@ export const tune = {
   lid: 0.4, // thickness of the lid's rim
   blinkOn: true, // the eye blinks
   blinkRate: 12, // blinks a minute
-  queryText: "404", // what the Lost Page's Query reads, in the title's font
-  querySize: 1.8, // its letters' size (about an em)
-  queryDepth: 0.35, // how deep they are
-  queryBevel: 0.05, // how far their edges round off; 0 leaves them sharp
-  queryColor: "#f4f4f2", // its colour
-  queryMetal: 0.6, // how metallic it is (it mirrors the sky)
-  queryRough: 0.25, // how rough: lower is glossier
+  queryText: "NOT FOUND", // what the Lost Page's Query reads, in the title's font
+  querySize: 1, // its letters' size (about an em)
+  queryDepth: 0.4, // how deep they are
+  queryBevel: 0.06, // how far their edges round off; 0 leaves them sharp
+  queryColor: "#ffffff", // its colour
+  queryMetal: 0.5, // how metallic it is (it mirrors the sky)
+  queryRough: 0, // how rough: lower is glossier
   queryCoat: 1, // a clear lacquer over it, for a second, sharper highlight
   glintOn: true, // a band of light sweeps across it now and then, in the Whisper glow's colour
-  glint: 2, // its brightness
+  glint: 0.2, // its brightness
   glintEvery: 4, // seconds from one glint to the next
   warp: 1, // strength of the bend round the eye
   fringeOn: true, // the colour fringe round the warp
