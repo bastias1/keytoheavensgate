@@ -1,22 +1,17 @@
 @import "tailwindcss";
-
-@font-face {
-  font-family: "Gate Script";
-  src: url("/fonts/gate-script.otf") format("opentype");
-  font-display: block;
-}
+/* The brand's fonts and colours: copied from the brand folder (`npm run sync-brand`), never edited here. */
+@import "./brand.css";
 
 @theme inline {
   --font-sans: var(--font-instrument);
-  --font-gate: "Gate Script";
 }
 
 /* A frame of the scene: shown until it draws, and instead of it without WebGL. */
 body {
   background:
     var(--still, url("/still.webp")) center / cover no-repeat,
-    linear-gradient(to bottom, #8cc0e0, #cfe4f2 45%, #f6f9fb);
-  color: #1f2a33;
+    linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 45%, var(--sky-low));
+  color: var(--ink);
 }
 
 /* The Lost Page has its own frame, so the Eye never shows there. */

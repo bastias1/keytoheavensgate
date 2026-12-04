@@ -33,10 +33,10 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 - Small "keytoheavensgate", top left, in Instrument Sans (the taste skill's type pick). Nothing else is on the page.
 - Loop: types in Gate Script (1 s), each symbol flickers into the readable letter left to right (0.8 s), holds 4 s, deletes (0.6 s), pauses 1.5 s, repeats.
 
-## Gate Script (`scripts/build-gate-script.mjs` → `public/fonts/gate-script.otf`)
+## Gate Script (generated in the brand folder: `scripts/build-gate-script.mjs` → `fonts/gate-script.woff2`; the site copies it to `public/fonts/`)
 
 - Hand-drawn rune-like symbols on a 4×6 grid, straight strokes and some curves (C, O, Q, R, S, V, W, 0). One symbol per letter; both cases share it. Also 0–9 and `. , : ; ! ? - ' "`. Approved by the user.
-- The script turns strokes into outlines, merges each symbol into one outline (overlaps leave specks otherwise), writes the `.otf`, and checks that every character has a symbol.
+- The script turns strokes into outlines, merges each symbol into one outline (overlaps leave specks otherwise), writes the font as WOFF2 (via Python fontTools), and checks that every character has a symbol.
 - The same font draws the title, the band carvings and the lid scribbles.
 
 ## Reduced motion and accessibility

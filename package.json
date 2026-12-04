@@ -4,7 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/sync-brand.mjs",
     "build": "next build",
+    "prebuild": "node scripts/sync-brand.mjs",
+    "sync-brand": "node scripts/sync-brand.mjs",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
@@ -24,8 +27,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "lil-gui": "^0.21.0",
-    "opentype.js": "^2.0.0",
-    "polygon-clipping": "^0.15.7",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
