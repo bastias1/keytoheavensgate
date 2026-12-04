@@ -37,7 +37,7 @@ type Letter = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMateria
  * The Lost Page's Query: `tune.queryText` as solid letters, extruded with bevelled edges, glossy, a glint sweeping
  * across now and then. Like a Whisper, the word comes in as Gate Script, turns readable letter by letter, holds, turns
  * back to Gate Script and so on (`lineAt`), the letters glowing as they change. The fonts are the title's
- * (Instrument Sans) and Gate Script, built by `scripts/build-query-font.mjs`. Shows once they have loaded.
+ * (Instrument Sans) and Gate Script, built in the brand folder by `scripts/build-query-font.mjs`. Shows once they have loaded.
  */
 export function createQuery() {
   const group = new THREE.Group(); // turns toward the cursor, set by the scene

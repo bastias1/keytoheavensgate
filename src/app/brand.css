@@ -1,0 +1,20 @@
+/* The Heavensgate brand tokens: the master. A site copies this beside its own CSS (`npm run sync-brand`) and imports
+   it after Tailwind, so the @theme joins the site's. The font URL is root-absolute: the site serves fonts/ at /fonts/. */
+@font-face {
+  font-family: "Gate Script";
+  src: url("/fonts/gate-script.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  /* The sky behind the page, top to bottom (the middle stop sits 45% down). */
+  --sky-top: #8cc0e0;
+  --sky-mid: #cfe4f2;
+  --sky-low: #f6f9fb;
+  /* Page text. */
+  --ink: #1f2a33;
+}
+
+@theme inline {
+  --font-gate: "Gate Script";
+}
