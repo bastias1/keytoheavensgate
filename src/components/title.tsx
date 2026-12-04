@@ -48,6 +48,8 @@ export function Title({ home = false }: { home?: boolean }) {
   const { shown, gate } = titleAt(ms ?? TYPE + REVEAL);
   const letters = (
     <>
+      {/* The symbol, the site icon as a mask, so it takes the title's colour. */}
+      <span aria-hidden className="mr-3 size-20 shrink-0 bg-current [mask:url(/icon.svg)_center/contain_no-repeat] sm:size-28" />
       {[...WORD.slice(0, shown)].map((c, i) => (
         <span key={i} aria-hidden className={gate(i) ? "font-gate" : undefined}>
           {c}
@@ -58,7 +60,7 @@ export function Title({ home = false }: { home?: boolean }) {
   );
   // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the h1.
   return (
-    <h1 aria-label={home ? undefined : WORD} className="fixed top-6 left-6 z-10 flex h-7 items-center text-lg font-medium tracking-[0.02em] sm:top-8 sm:left-10">
+    <h1 aria-label={home ? undefined : WORD} className="fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28">
       {home ? (
         <Link href="/" aria-label={WORD} className="flex h-full items-center">
           {letters}
