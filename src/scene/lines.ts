@@ -12,7 +12,7 @@ function morph(from: string, to: string, t: number) {
 /**
  * What a Whisper shows `clock` seconds in, its lines `pool` all one length: the `text`, which of its symbols are
  * `readable` (from, to; the rest are Gate Script), and seconds `since` the last change began (-1 before any).
- * The Front Page's lines stay Gate Script, each changing into the next. With `reveal` (the Lost Page) each line turns
+ * Without `reveal` the lines stay Gate Script, each changing into the next. With `reveal` (the Lost Page, and the Front Page by default) each line turns
  * readable left to right, holds, then the next comes in as Gate Script over it and turns readable in its turn.
  */
 export function lineAt(pool: string[], clock: number, reveal: boolean): { text: string; readable: [number, number]; since: number } {

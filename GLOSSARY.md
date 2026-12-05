@@ -42,5 +42,5 @@ The gold light a Whisper's symbols give off as they change, running along the li
 _Avoid_: Highlight, flash
 
 **Whisper**:
-The text on a Band's inner face, in Gate Script, that keeps changing from one line to the next, unlike the fixed phrase on the Band's outer face.
+The text on a Band, in Gate Script, that keeps changing from one line to the next, each line turning readable in turn before the next comes in.
 _Avoid_: Subtitle, caption, inner text
