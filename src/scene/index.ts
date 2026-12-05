@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { createBands } from "./bands";
+import { WORDS } from "./echo";
 import { createEye } from "./eye";
 import { createFrame } from "./frame";
 import { openPanel } from "./panel";
@@ -20,9 +21,20 @@ const FRAME_MS = 12; // the shortest gap between drawn frames: about 80 fps at m
  * `restart` starts it again from scratch; the `?tune` panel calls it when a value the scene is built with changes.
  * Returns a stop function, or null when WebGL is missing or software-only.
  */
+// The user's Lost Page look has no inner bands, so four outer ones carry the Menu's words. `front` keeps the Front
+// Page's values while the Lost Page's stand in, for a trip back to `/` without a reload.
+const LOST = { innerOn: false, bands: WORDS.length };
+let front: typeof LOST | null = null;
+
 export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: () => void) {
   settleTier();
-  if (lost) tune.innerOn = false; // the user's Lost Page look has no inner bands; the Front Page keeps them
+  if (lost) {
+    front ??= { innerOn: tune.innerOn, bands: tune.bands };
+    Object.assign(tune, LOST);
+  } else if (front) {
+    Object.assign(tune, front);
+    front = null;
+  }
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, failIfMajorPerformanceCaveat: true });

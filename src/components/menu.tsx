@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { point } from "@/scene/echo";
+import { WORDS, point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { tune } from "@/scene/tune";
 import { ramp, way, wayNow } from "@/scene/way";
 import { stillGate } from "./reveal";
 
-// Placeholder labels. `pad` varies the Strips' lengths, `tilt` is in degrees.
+// One per word, in order. `pad` varies the Strips' lengths, `tilt` is in degrees.
 const STRIPS = [
-  { word: "videos", href: "https://videos.keytoheavensgate.me", tilt: -1.2, pad: 6 },
-  { word: "archive", href: "/archive", tilt: 1.4, pad: 2.25 },
-  { word: "about", href: "/about", tilt: -0.6, pad: 3 },
-  { word: "contact", href: "/contact", tilt: 1, pad: 7.5 },
-];
+  { href: "https://videos.keytoheavensgate.me", tilt: -1.2, pad: 6 },
+  { href: "/archive", tilt: 1.4, pad: 2.25 },
+  { href: "/about", tilt: -0.6, pad: 3 },
+  { href: "/contact", tilt: 1, pad: 7.5 },
+].map((s, i) => ({ word: WORDS[i], ...s }));
 const REVEAL = 300; // ms for a pointed-at Strip's word to turn readable
 
 /** A clip-path with torn left and right ends, the same jags every time for one `seed`. */
@@ -68,7 +68,7 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
     ? `translateX(calc(${8 + 16 * snap}px - ${peel} * (100% + 3rem))) rotate(${tilt * (1 - snap) - 10 * peel}deg) scale(${1 + 0.15 * snap})`
     : `translateX(${on ? 8 : 0}px) rotate(${tilt}deg)`;
 
-  // The Bands take up the word while it is pointed at.
+  // Its Band levels out while it is pointed at.
   useEffect(() => {
     if (!on) return;
     point(word, true);

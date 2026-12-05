@@ -1,6 +1,6 @@
 # Menu
 
-Status: the Menu and the Band echo built (#14); the way through still a prototype behind `?menu` (#15)
+Status: the Menu and the Band echo built (#14; the echo redesigned 2026-12-05); the way through still a prototype behind `?menu` (#15)
 
 The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to the other pages, in the look of a video game menu. Reference: a game settings menu of torn black tape strips with white words, the chosen one red with an "A" badge (shared 2026-12-05).
 
@@ -11,10 +11,10 @@ The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to 
 - **Labels** (placeholders, to be renamed): VIDEOS, ARCHIVE, ABOUT, CONTACT. VIDEOS goes to the video app (`videos.`, same tab); the rest go to addresses that show the Lost Page until they are built.
 - **At rest** a Strip reads in Gate Script. **Pointed at** (hover, or keyboard focus) it turns readable with the title's flicker, left to right, faster (about 0.3 s), slides right about 8 px and shows a small four-pointed star (the Pupil's shape) at its end.
 - **Touch** (for the later phone pass): the first tap selects, the second follows.
-- **Band echo**: while a Strip is chosen, every visible Band's lines change into its word with the usual symbol-by-symbol sweep and Whisper glow: the outer Bands in Gate Script, the inner Bands readable, both faces. A new Strip restarts the sweep from what the Bands show. The Bands go back to their own lines about 1 s after the Menu is left.
+- **Band echo** (redesigned 2026-12-05): each Band's outer face carries one Strip's word in Gate Script; its inner face keeps its Whispers. While a Strip is pointed at, its Band stops, swings level through the Eye's middle with the word centred at the front, and the word sweeps readable with the Whisper glow; the other Bands keep turning. It goes back about 1 s after the Menu is left. The Lost Page shows four outer Bands (no inner ones), one per word.
 - **The Eye** looks at a Strip focused from the keyboard, as it looks at the cursor.
 - **The Lost Page** carries the same Menu.
-- **Reduced motion**: the reveal is instant, the Bands swap to the word with no sweep, and a click goes straight on with no animation.
+- **Reduced motion**: the reveal is instant, the Band is level and its word readable at once, and a click goes straight on with no animation.
 - **No sound** for now; maybe later.
 
 ## Choosing a Strip: the way through

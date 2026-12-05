@@ -2,7 +2,7 @@
 
 Status: built 2026-12-03; open items at the bottom
 
-The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It's the Front Page's scene with the **Query** in place of the Eye, and Bands carved with lines about being lost.
+The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It's the Front Page's scene with the **Query** in place of the Eye, and Bands Whispering about being lost.
 
 ## Where it lives
 
@@ -26,15 +26,13 @@ Solid letters where the Eye would be: **NOT FOUND** by default (the user's tuned
 
 ## Bands
 
-Same Bands and Whisper glow as the Front Page, with their own lines, and one difference: each line turns readable. It comes in as Gate Script, its symbols turn into readable letters (Instrument Sans, each centred where its symbol stood) left to right, it holds, then the next line comes in as Gate Script over it, symbol by symbol, and turns readable in its turn. The glow trails both changes. Timing in `src/scene/lines.ts`, checked by `npm test`. The Front Page's Bands stay Gate Script. Drafts, waiting for the user's approval:
+Same Bands and Whisper glow as the Front Page, carrying the Menu's words outside (since 2026-12-05) and their own Whispers inside, with one difference: each Whisper turns readable. It comes in as Gate Script, its symbols turn into readable letters (Instrument Sans, each centred where its symbol stood) left to right, it holds, then the next line comes in as Gate Script over it, symbol by symbol, and turns readable in its turn. The glow trails both changes. Timing in `src/scene/lines.ts`, checked by `npm test`. The Front Page's Bands stay Gate Script. Drafts, waiting for the user's approval:
 
-| Phrase | Whispers |
-|---|---|
-| 404 not found | 404 · not found · nothing here · the page is gone |
-| ??? | ??? · where · lost? · ? ? ? |
-| this path was never carved | no wheel turns here · the eye found nothing · an empty room in the sky · a door that opens on cloud |
-| the gate does not know this address | you took a wrong turn · the road ends in cloud · turn back · the way is behind you |
-| what were you looking for | what did you seek · it was never here · or it was moved · 404 404 404 |
+- 404 · not found · nothing here · the page is gone
+- ??? · where · lost? · ? ? ?
+- no wheel turns here · the eye found nothing · an empty room in the sky · a door that opens on cloud
+- you took a wrong turn · the road ends in cloud · turn back · the way is behind you
+- what did you seek · it was never here · or it was moved · 404 404 404
 
 ## Still
 
@@ -42,6 +40,6 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 
 ## Open
 
-- The Lost Page has no inner Bands (the user's tuned look); `startScene` turns them off there, since the Front Page keeps them and both pages share `tune`.
+- The Lost Page has no inner Bands (the user's tuned look) and shows four outer ones, one per Menu word; `startScene` sets that there and puts the Front Page's values back on a trip to `/`, since both pages share `tune`.
 - The letters are near-black by default since 2026-12-05, so they read on the white sky.
 - The Band lines still need the user's approval.

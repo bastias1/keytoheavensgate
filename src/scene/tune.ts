@@ -16,9 +16,10 @@ export const tune = {
   glow: 6, // how bright
   glowTrail: 13, // how many symbols behind the change still glow
   glowColor: "#ffffff", // the Whisper glow's and the Halo's colour
-  echoOn: true, // the Bands take up the word of the Strip pointed at
-  echoSpeed: 1, // how fast that change sweeps, 1 as a Whisper's
-  echoReturn: 1, // seconds after the Menu is left before the Bands go back to their own lines
+  echoOn: true, // the Band of the Strip pointed at levels out in the middle and its word turns readable
+  echoSpeed: 1, // how fast its word sweeps readable, 1 as a Whisper's
+  echoLevel: 0.6, // seconds it takes to swing level
+  echoReturn: 1, // seconds after the Menu is left before it goes back
   way: "A", // the way through a chosen Strip plays (a prototype, with `?menu`): A through the gate, B the Eye shuts, D the word takes over
   wayA: 2.4, // seconds each way takes, one way; it rewinds as long
   wayB: 1.6,
