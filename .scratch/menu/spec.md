@@ -1,6 +1,6 @@
 # Menu
 
-Status: designed (grilled 2026-12-05); prototype next
+Status: the Menu and the Band echo built (#14); the way through still a prototype behind `?menu` (#15)
 
 The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to the other pages, in the look of a video game menu. Reference: a game settings menu of torn black tape strips with white words, the chosen one red with an "A" badge (shared 2026-12-05).
 
@@ -31,7 +31,7 @@ On a throwaway branch, behind `?menu`, nothing else changes. The way through pla
 
 ## Open
 
-- Which way through (A, B or D) after the prototype.
+- Which way through (A, B or D), and building it (#15).
 - The arrival on the next page (coming out of the white?), once the way through is chosen.
 - The real labels and pages.
 - Phones.

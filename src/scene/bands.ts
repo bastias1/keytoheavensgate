@@ -73,7 +73,7 @@ function wrap(canvas: HTMLCanvasElement, mirror: boolean) {
  * While the Menu is pointed at, it takes up the word instead (`echoing`), readable with `echoReadable`, else in Gate Script.
  */
 function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean, reveal: boolean, echoReadable: boolean) {
-  const L = Math.max(location.search.includes("menu") ? ROOM : 0, ...lines.map((l) => l.length)); // room only behind `?menu`
+  const L = Math.max(ROOM, ...lines.map((l) => l.length)); // room for the Menu's longest word
   const pool = lines.map((l) => l.padEnd(L)); // equal lengths, so every symbol has a partner to morph into
   const W = Math.min(maxW, Math.round((H * (2 * Math.PI * radius)) / width));
   const canvas = document.createElement("canvas");

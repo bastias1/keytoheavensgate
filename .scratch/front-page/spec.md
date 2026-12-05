@@ -29,8 +29,15 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Title (`src/components/title.tsx`)
 
-- Small "keytoheavensgate", top left, in Instrument Sans (the taste skill's type pick). Nothing else is on the page.
+- Small "keytoheavensgate", top left, in Instrument Sans (the taste skill's type pick). The only other words are the Menu's.
 - Loop: types in Gate Script (1 s), each symbol flickers into the readable letter left to right (0.8 s), holds 4 s, deletes (0.6 s), pauses 1.5 s, repeats.
+
+## Menu (`src/components/menu.tsx`; design in `.scratch/menu/spec.md`)
+
+- A `nav` of four links (one per Strip) (placeholders: VIDEOS to the video app, ARCHIVE, ABOUT and CONTACT to the Lost Page until built) under the title, on the left, on the Front Page and the Lost Page. Hidden below 768 px wide and on touch screens.
+- Each Strip reads in Gate Script; pointed at (hover or keyboard focus) it turns readable left to right in 0.3 s, slides right and shows the star; every Band takes up its word (`echo.ts`), and goes back 1 s after the Menu is left. The Eye looks at a Strip focused from the keyboard.
+- Screen readers read each link by its name (`aria-label`), not the Gate Script.
+- A click follows the link. The way through (#15) is still a prototype, played only with `?menu`; its values sit in `?tune`'s "way through" folder.
 
 ## Gate Script (generated in the brand folder: `scripts/build-gate-script.mjs` → `fonts/gate-script.woff2`; the site copies it to `public/fonts/`)
 
@@ -41,6 +48,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 ## Reduced motion and accessibility
 
 - `prefers-reduced-motion`: bands, clouds and the title stop (the title shows the readable word); the eye still follows the cursor, but doesn't drift on its own when idle.
+- Reduced motion: a pointed-at Strip is readable at once and moves with no animation, and the Bands swap to its word with no sweep.
 - The canvas is `aria-hidden`. The `h1` carries `aria-label="keytoheavensgate"`. Title and description are set in `src/app/layout.tsx`.
 
 ## Open

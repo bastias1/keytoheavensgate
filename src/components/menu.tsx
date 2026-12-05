@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { tune } from "@/scene/tune";
@@ -28,10 +28,12 @@ function torn(seed: number) {
 
 /** A Strip's word: Gate Script at rest; `on`, it turns readable with the title's flicker. Remount it to replay. */
 function Word({ word, on }: { word: string; on: boolean }) {
-  const [ms, setMs] = useState(0); // into the reveal
+  // Under reduced motion the reveal is already over: readable from the first paint. (`on` is never true on the server.)
+  const [skip] = useState(() => on && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [ms, setMs] = useState(skip ? REVEAL : 0); // into the reveal
 
   useEffect(() => {
-    if (!on) return;
+    if (!on || skip) return;
     const start = performance.now();
     let id = 0;
     const tick = () => {
@@ -40,7 +42,7 @@ function Word({ word, on }: { word: string; on: boolean }) {
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [on]);
+  }, [on, skip]);
 
   // Each letter stacks both scripts in one cell, so the Strip keeps its width while they swap.
   return [...word].map((c, i) => {
@@ -78,15 +80,17 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
       href={href}
       aria-label={word}
       onClick={(e) => {
+        // shortcut: the way through is a prototype, played only with `?menu`; built for real in #15. Otherwise, and under
+        // reduced motion, the Strip goes straight to its page.
+        if (!new URLSearchParams(location.search).has("menu") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         e.preventDefault();
         choose();
       }}
-      onAuxClick={(e) => e.preventDefault()}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
       onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))} // keyboard focus only: a click's focus would outlast the hover
       onBlur={() => setFocus(false)}
-      className={`relative origin-left bg-black py-1.5 pl-5 text-xl font-semibold tracking-[0.14em] text-white uppercase outline-none ${chosen ? "" : "transition-transform duration-150 ease-out"}`}
+      className={`relative origin-left bg-black py-1.5 pl-5 text-xl font-semibold tracking-[0.14em] text-white uppercase outline-none ${chosen ? "" : "transition-transform duration-150 ease-out motion-reduce:transition-none"}`}
       style={{ clipPath: torn(seed), paddingRight: `${pad}rem`, transform }}
     >
       <span aria-hidden>
@@ -95,7 +99,7 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
       <svg
         aria-hidden
         viewBox="-29 -51.1 58 88"
-        className={`absolute top-1/2 right-4 h-4 -translate-y-1/2 fill-current transition duration-150 ${on ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+        className={`absolute top-1/2 right-4 h-4 -translate-y-1/2 fill-current transition duration-150 motion-reduce:transition-none ${on ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
       >
         <path d={STAR} />
       </svg>
@@ -103,18 +107,14 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
   );
 }
 
-const noSubscribe = () => () => {};
-
-/** The Menu: the column of Strips under the title. A prototype, only with `?menu`, and only on a desktop. */
+/** The Menu: the column of Strips under the title, real links, read by their names. Desktop only: hidden on narrow and touch screens. */
 export function Menu() {
-  const show = useSyncExternalStore(noSubscribe, () => new URLSearchParams(location.search).has("menu"), () => false);
   const [chosen, setChosen] = useState(""); // the Strip whose way through plays
   const [p, setP] = useState(0); // how far through it is
 
-  /** Plays the way through to `href`, the `?tune` panel's way; under reduced motion it goes straight there. */
+  /** Plays the way through to `href`, the `?tune` panel's way. */
   const choose = (word: string, href: string) => {
     if (way.word) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return location.assign(href);
     const d = { A: tune.wayA, B: tune.wayB, D: tune.wayD }[tune.way] ?? tune.wayA;
     Object.assign(way, { word, href, kind: tune.way, d, start: Infinity, go: tune.goAfter }); // started by the effect below
     setChosen(word);
@@ -150,7 +150,6 @@ export function Menu() {
     return () => removeEventListener("pageshow", back);
   }, []);
 
-  if (!show) return null;
   return (
     <>
       <nav
