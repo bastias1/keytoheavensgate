@@ -10,7 +10,6 @@ export const tune = {
   spin: 1.5, // each band's spin, times its own speed
   drift: 9, // how fast the bands' tilt wanders round the eye
   whisper: 0.8, // how fast Whispers change
-  readable: true, // each Whisper line turns readable in turn, as on the Lost Page (which always does)
   bandColor: "#000000", // the Bands' colour
   inkColor: "#ffffff", // the colour of the Gate Script carved into them
   glowOn: true, // a Whisper's symbols light up as they change

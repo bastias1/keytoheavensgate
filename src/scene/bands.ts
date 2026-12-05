@@ -67,7 +67,7 @@ function wrap(canvas: HTMLCanvasElement, mirror: boolean) {
 /**
  * The Whisper's textures: the current line repeated round the band (`map`), redrawn only when it changes, and the
  * glow of the symbols just changed (`glow`, half size since it is soft): each flares as the change reaches it and
- * cools over the next `tune.glowTrail` symbols. With `reveal` (the Lost Page) or `tune.readable` the lines turn readable in turn (`lineAt`).
+ * cools over the next `tune.glowTrail` symbols. With `reveal` (the Lost Page) the lines turn readable in turn (`lineAt`).
  */
 function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean, reveal: boolean) {
   const L = Math.max(...lines.map((l) => l.length));
@@ -153,7 +153,7 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     glow,
     /** `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the glow. */
     update(clock: number, moving: boolean) {
-      const { text, readable, since } = lineAt(pool, clock, reveal || tune.readable);
+      const { text, readable, since } = lineAt(pool, clock, reveal);
       draw(text, readable);
       // The symbols before `since / SWEEP` have changed, so the newest changed one is just before it.
       drawGlow(text, tune.glowOn && moving && since >= 0 ? Math.floor(since / SWEEP) - 1 : -1, readable);

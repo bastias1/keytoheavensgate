@@ -20,7 +20,6 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "spin", 0, 4);
   bands.add(tune, "drift", 0, 20);
   bands.add(tune, "whisper", 0, 4).name("whisper speed");
-  if (!lost) bands.add(tune, "readable").name("readable");
   bands.addColor(tune, "bandColor").name("colour");
   bands.addColor(tune, "inkColor").name("text colour");
   bands.add(tune, "glowOn").name("glow");
