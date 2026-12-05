@@ -10,7 +10,7 @@
 body {
   background:
     var(--still, url("/still.webp")) center / cover no-repeat,
-    linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 45%, var(--sky-low));
+    #fff; /* the scene's plain sky, since the clouds are off */
   color: var(--ink);
 }
 

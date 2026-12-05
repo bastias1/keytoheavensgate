@@ -31,6 +31,7 @@ export async function openPanel(lost: boolean, restart: () => void) {
   eye.add(tune, "halo", 0, 3).name("halo strength");
   eye.add(tune, "haloSize", 0.3, 3).name("halo size");
   eye.addColor(tune, "eyeColor").name("colour");
+  eye.addColor(tune, "pupilColor").name("pupil colour");
   eye.add(tune, "pupilSize", 0.3, 1.3).name("pupil size");
   eye.add(tune, "pupilTravel", 0, 1).name("pupil travel");
   eye.add(tune, "eyeTurn", 0, 4).name("eye turn");

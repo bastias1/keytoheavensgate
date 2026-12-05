@@ -32,16 +32,16 @@ function mask(span: number, px: number, y: number, path: string, stroke = 0) {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Cuts the Pupil, a star sampled from `tPupil`, out of a material's alpha, so it lets through light and shadow alike. */
-function cut<T extends THREE.Material>(m: T, uniforms: object) {
+/** Paints the Pupil, a star sampled from `tPupil`, onto a material in `uPupilColor`. */
+function paint<T extends THREE.Material>(m: T, uniforms: object) {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D tPupil;\nuniform vec2 uPupilAt;\nuniform float uPupilScale;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D tPupil;\nuniform vec2 uPupilAt;\nuniform float uPupilScale;\nuniform vec3 uPupilColor;")
       .replace(
         "#include <alphamap_fragment>",
         `#include <alphamap_fragment>
-  diffuseColor.a *= 1.0 - texture2D(tPupil, (vAlphaMapUv - uPupilAt) * uPupilScale + 0.5).g;`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, uPupilColor, texture2D(tPupil, (vAlphaMapUv - uPupilAt) * uPupilScale + 0.5).g);`,
       );
   };
   return m;
@@ -62,17 +62,21 @@ void main() {
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
 
-/** The Eye: a flat almond in one colour, the symbol's, with the Pupil cut through it. */
+/** The Eye: a flat almond in one colour, the symbol's, with the Pupil painted on it. */
 export function createEye() {
   const group = new THREE.Group();
   const star = mask(STAR_SPAN, 256, STAR_Y, STAR);
-  const uniforms = { tPupil: { value: star }, uPupilAt: { value: new THREE.Vector2() }, uPupilScale: { value: 1 } };
+  const uniforms = {
+    tPupil: { value: star },
+    uPupilAt: { value: new THREE.Vector2() },
+    uPupilScale: { value: 1 },
+    uPupilColor: { value: new THREE.Color() },
+  };
   const alphaMap = mask(SPAN, 1024, 0, ALMOND, 10);
   // With MSAA, alpha to coverage smooths the almond's and the Pupil's edges; without it, a hard cut.
   const edge = quality.msaa > 0 ? { alphaToCoverage: true } : { alphaTest: 0.5 };
-  const material = cut(new THREE.MeshStandardMaterial({ alphaMap, ...edge, roughness: 0.9, shadowSide: THREE.DoubleSide }), uniforms);
+  const material = paint(new THREE.MeshStandardMaterial({ alphaMap, ...edge, roughness: 0.9, shadowSide: THREE.DoubleSide }), uniforms);
   const almond = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), material);
-  almond.customDepthMaterial = cut(new THREE.MeshDepthMaterial(), uniforms); // three copies the alpha map over
   group.add(almond);
 
   // Not in `group`: the Halo casts no shadow.
@@ -103,6 +107,7 @@ export function createEye() {
       at.set(0.5 + (l.x * TRAVEL.x * tune.pupilTravel) / SPAN, 0.5 + (-STAR_Y + l.y * TRAVEL.y * tune.pupilTravel) / SPAN);
       uniforms.uPupilScale.value = SPAN / STAR_SPAN / tune.pupilSize;
       material.color.set(tune.eyeColor);
+      uniforms.uPupilColor.value.set(tune.pupilColor);
 
       // Blinking: the almond's top and bottom close to a thin line just below the centre.
       const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;

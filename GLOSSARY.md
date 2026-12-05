@@ -22,7 +22,7 @@ _Avoid_: Wheel, gyroscope, object
 The flat almond at the Ophanim's centre, in one colour, drawn like the Heavensgate symbol, that watches the visitor's cursor with its four-pointed star pupil.
 
 **Pupil**:
-The four-pointed star cut through the Eye, through which the sky shows; it moves to follow the visitor's cursor.
+The four-pointed star on the Eye, drawn like the one in the Heavensgate symbol; it moves to follow the visitor's cursor.
 _Avoid_: Iris, sparkle, star
 
 **Query**:
