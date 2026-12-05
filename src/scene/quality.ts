@@ -11,8 +11,6 @@ export const TIERS = {
     cloudOctaves: 5, // layers of noise in each cloud
     skyScale: 0.5, // the sky's resolution, as a share of the canvas's (the clouds are soft)
     bandSegments: 256, // segments round each Band
-    ballSegments: 128, // segments round the eyeball (3/4 as many top to bottom)
-    lidColumns: 192, // columns along each lid
     whisperWidth: 4096, // the widest a Whisper's texture gets (outer face; the inner face gets half)
     anisotropy: 8, // texture sharpness on the Bands seen edge-on
   },
@@ -23,8 +21,6 @@ export const TIERS = {
     cloudOctaves: 4,
     skyScale: 0.5,
     bandSegments: 128,
-    ballSegments: 64,
-    lidColumns: 96,
     whisperWidth: 2048,
     anisotropy: 4,
   },

@@ -19,10 +19,10 @@ The **Lost Page** (see `GLOSSARY.md`): what any address other than `/` shows. It
 Solid letters where the Eye would be: **NOT FOUND** by default (the user's tuned look, 2026-12-03), any text typed into `?tune`. They're Instrument Sans at the title's weight (500), extruded with bevelled edges (three's `TextGeometry`). The page only has the font as WOFF2, which nothing installed can read, so the brand folder's `fonts/InstrumentSans.ttf` (OFL, from github.com/google/fonts, licence beside it) is converted by its `scripts/build-query-font.mjs` into `query-font.json` (printable ASCII), and Gate Script's `.otf` into `query-gate.json`; the site copies both to `public/fonts/` (`npm run sync-brand`), and only the Lost Page loads them. (Before that: hand-built tube strokes for "?" and "404", and an eye version with the sign as its pupil; both dropped 2026-12-03.)
 
 - Like a Whisper, the word comes in as Gate Script, turns readable letter by letter, left to right, holds, turns back to Gate Script the same way, and so on (`lineAt` with the word as its only line, at the Whisper speed). Each letter is its own mesh with both shapes; the Gate Script symbol is centred where the readable letter stands. Changing letters glow with the Whisper glow's trail. Under reduced motion the word stays readable.
-- The letters cast and receive soft shadows. It turns toward the cursor exactly as the lids do, drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
+- The letters cast and receive soft shadows. It turns a little toward the cursor (as the old Eye's lids did), drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
 - Shine: a glossy, clear-lacquered metal that mirrors the sky, and a glint: a soft diagonal band of light, in the Whisper glow's colour, sweeping across it every few seconds (it stops under reduced motion).
 - `?tune`: text, size, depth, bevel, colour, metal, roughness, lacquer, glint (toggle, strength, how often).
-- The Halo stays behind it and the sky bends around it, as on the Front Page.
+- The Halo stays behind it, as on the Front Page (off by default since 2026-12-05).
 
 ## Bands
 
@@ -43,5 +43,5 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 ## Open
 
 - The Lost Page has no inner Bands (the user's tuned look); `startScene` turns them off there, since the Front Page keeps them and both pages share `tune`.
-- In white the letters are pale against the Halo (their flat faces mirror one bright patch of sky); a colour helps if that matters.
+- The letters are near-black by default since 2026-12-05, so they read on the white sky.
 - The Band lines still need the user's approval.

@@ -2,10 +2,9 @@ import * as THREE from "three";
 import { SWEEP, lineAt } from "./lines";
 import { quality } from "./quality";
 import { tune } from "./tune";
-import { LENS_GLSL, lens } from "./warp";
 
-// Each band's outer face carries Whispers too, carved into the white and filled with near-black ink; its own phrase is one of the lines.
-export const PHRASES = [
+// Each band's outer face carries Whispers too, carved into the band and filled with ink; its own phrase is one of the lines.
+const PHRASES = [
   "the wheels were full of eyes round about",
   "a wheel within a wheel",
   "whither the spirit was to go they went",
@@ -107,14 +106,14 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     c.textAlign = "start";
   };
   const draw = (text: string, [a, b]: [number, number]) => {
-    const key = `${text}|${a}|${b}`;
+    const key = `${text}|${a}|${b}|${tune.bandColor}|${tune.inkColor}`;
     if (key === shown) return;
     shown = key;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = tune.bandColor;
     ctx.fillRect(0, 0, W, H);
     ctx.scale(W / (copies * step), 1);
-    ctx.fillStyle = "#17191c";
+    ctx.fillStyle = tune.inkColor;
     for (let k = 0; k < copies; k++) {
       if (a === b) {
         ctx.fillText(`${text} - `, k * step, y);
@@ -162,37 +161,17 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   };
 }
 
-/** Bends a band's vertices in the lens, by how far behind the eye they lie (nothing in front of z 0.6 moves). */
-function bend<T extends THREE.Material>(m: T) {
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lens);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>
-${LENS_GLSL}`)
-      .replace(
-        "#include <project_vertex>",
-        `#include <project_vertex>
-  float wz = (modelMatrix * vec4(transformed, 1.0)).z;
-  vec2 np = gl_Position.xy / gl_Position.w * 0.5;
-  np.x *= uLensAspect;
-  vec2 push = lensPush(np) * (1.0 - smoothstep(-0.6, 0.6, wz));
-  gl_Position.xy += vec2(push.x / uLensAspect, push.y) * 2.0 * gl_Position.w;`,
-      );
-  };
-  return m;
-}
-
 function band(text: string, radius: number, width: number, lines: string[], reveal: boolean) {
   const inner = whisper(lines, radius, width, 64, quality.whisperWidth / 2, true, reveal);
   const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
-  const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit }));
-  const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
+  const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit });
+  const plain = new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }); // the rims, in the band's colour
   const g = new THREE.Group();
   const seg = quality.bandSegments;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
   const inside = new THREE.CylinderGeometry(radius - THICK, radius - THICK, width, seg, 1, true);
-  const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit }));
+  const whispers = new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit });
   g.add(new THREE.Mesh(inside, whispers));
   for (const y of [-width / 2, width / 2]) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(radius - THICK, radius, seg), plain);
@@ -200,7 +179,7 @@ function band(text: string, radius: number, width: number, lines: string[], reve
     rim.position.y = y;
     g.add(rim);
   }
-  return { group: g, whispers: [inner, outer], glowing: [face, whispers] };
+  return { group: g, whispers: [inner, outer], glowing: [face, whispers], face, plain };
 }
 
 /** `lost`: carry the Lost Page's lines instead of the Front Page's. */
@@ -213,12 +192,13 @@ export function createBands(lost: boolean) {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
     const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing } = band(phrases[text], radius, width, whispers[text], lost);
+    const { group: ring, whispers: w, glowing, face, plain } = band(phrases[text], radius, width, whispers[text], lost);
     pivot.add(ring);
     group.add(pivot);
-    return { pivot, ring, w, glowing, speed, tilt, inner, nth };
+    return { pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth };
   };
   const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
+  const inkTone = new THREE.Color(), bandTone = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
   return {
     group,
     /** `dt` is zero under reduced motion, which freezes the bands and the Whispers. */
@@ -226,13 +206,18 @@ export function createBands(lost: boolean) {
       spinT += dt * tune.spin;
       driftT += dt * tune.drift;
       whisperT += dt * tune.whisper;
-      spinners.forEach(({ pivot, ring, w, glowing, speed, tilt, inner, nth }, i) => {
+      // The bump map is the drawn face, so its height follows brightness: when the ink is lighter than the band, flip it
+      // so the symbols stay carved in rather than standing out.
+      const carve = inkTone.set(tune.inkColor).getHSL(hsl).l > bandTone.set(tune.bandColor).getHSL(hsl).l ? -3 : 3;
+      spinners.forEach(({ pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth }, i) => {
         pivot.visible = inner ? tune.innerOn && nth < Math.round(tune.innerBands) : nth < Math.round(tune.bands);
         if (!pivot.visible) return;
         const size = inner ? tune.innerSize / INNER_SIZE : tune.bandSize;
         ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
         ring.rotation.y = spinT * speed;
         for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
+        plain.color.copy(bandTone);
+        face.bumpScale = carve;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
         w[0].update(whisperT + i * 1.7, dt > 0);

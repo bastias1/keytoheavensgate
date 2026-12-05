@@ -20,6 +20,8 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "spin", 0, 4);
   bands.add(tune, "drift", 0, 20);
   bands.add(tune, "whisper", 0, 4).name("whisper speed");
+  bands.addColor(tune, "bandColor").name("colour");
+  bands.addColor(tune, "inkColor").name("text colour");
   bands.add(tune, "glowOn").name("glow");
   bands.add(tune, "glow", 0, 6).name("glow strength");
   bands.add(tune, "glowTrail", 1, 20, 1).name("glow trail");
@@ -28,10 +30,11 @@ export async function openPanel(lost: boolean, restart: () => void) {
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");
   eye.add(tune, "haloSize", 0.3, 3).name("halo size");
-  eye.add(tune, "haloEdgeOn").name("halo blurs lid edge");
-  eye.add(tune, "haloEdge", 0.05, 0.9).name("edge blur");
-  eye.add(tune, "shine", 0, 3);
-  eye.add(tune, "lid", 0.04, 0.4);
+  eye.addColor(tune, "eyeColor").name("colour");
+  eye.addColor(tune, "pupilColor").name("pupil colour");
+  eye.add(tune, "pupilSize", 0.3, 1.3).name("pupil size");
+  eye.add(tune, "pupilTravel", 0, 1).name("pupil travel");
+  eye.add(tune, "eyeTurn", 0, 4).name("eye turn");
   eye.add(tune, "blinkOn").name("blink");
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
   if (lost) {
@@ -49,10 +52,10 @@ export async function openPanel(lost: boolean, restart: () => void) {
     query.add(tune, "glintEvery", 1, 12).name("glint every (s)");
   }
   const sky = gui.addFolder("sky");
-  sky.add(tune, "warp", 0, 10);
-  sky.add(tune, "fringeOn").name("fringe");
-  sky.add(tune, "fringe", 0, 4).name("fringe strength");
-  sky.add(tune, "clouds", 0.4, 1.6);
+  sky.add(tune, "cloudsOn").name("clouds");
+  sky.addColor(tune, "background").name("background");
+  sky.add(tune, "clouds", 0.4, 1.6).name("cloud cover");
+  sky.add(tune, "shadowsOn").name("shadows");
   // The device's budget (quality.ts). Pixel density, octaves and sky scale act at once; the rest rebuild the scene on release.
   const q = gui.addFolder("quality");
   q.add(quality, "tier", Object.keys(TIERS)).onChange((t: Tier) => (setTier(t), restart()));
@@ -65,8 +68,6 @@ export async function openPanel(lost: boolean, restart: () => void) {
     q.add(quality, "msaa", [0, 2, 4, 8]).name("msaa"),
     q.add(quality, "shadowSize", [512, 1024, 2048, 4096]).name("shadow map"),
     q.add(quality, "bandSegments", 32, 512, 16).name("band segments"),
-    q.add(quality, "ballSegments", 16, 256, 8).name("eye segments"),
-    q.add(quality, "lidColumns", 24, 384, 8).name("lid columns"),
     q.add(quality, "whisperWidth", [1024, 2048, 4096, 8192]).name("whisper width"),
     q.add(quality, "anisotropy", [1, 2, 4, 8, 16]).name("anisotropy"),
   ];

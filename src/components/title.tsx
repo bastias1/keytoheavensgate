@@ -10,7 +10,7 @@ const LOOP = TYPE + REVEAL + HOLD + DELETE + PAUSE;
 const FLICKER = 120; // each letter flickers between the two scripts this long before it settles
 
 /** What the title shows `ms` into the loop: how many letters, and which of them are still Gate Script. */
-export function titleAt(ms: number) {
+function titleAt(ms: number) {
   const n = WORD.length;
   const t = ms % LOOP;
   if (t < TYPE) return { shown: Math.ceil((t / TYPE) * n), gate: () => true };

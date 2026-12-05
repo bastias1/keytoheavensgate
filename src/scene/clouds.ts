@@ -1,10 +1,8 @@
 import * as THREE from "three";
-import { LENS_GLSL, lens } from "./warp";
 
 // Inside the clouds: layers of soft cumulus that swell past the viewer, the site's blue in the gaps.
 // Drawn small into the sky's own target, which the scene shows as its background (frame.ts).
 const FRAGMENT = /* glsl */ `
-${LENS_GLSL}
 uniform vec2 uRes;
 uniform float uTime, uDensity;
 uniform int uOctaves; // the device's budget for noise layers (quality.ts)
@@ -30,9 +28,6 @@ const int LAYERS = 5;
 
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  vec2 s = p; // the sky behind the eye is bent: look up where each bit of it lands
-  for (int i = 0; i < 4; i++) s = p - lensPush(s);
-  p = s;
   // The site's sky, deep blue above to pale at the bottom, seen through the gaps.
   vec3 col = mix(vec3(0.96, 0.975, 0.985), mix(vec3(0.66, 0.82, 0.92), vec3(0.45, 0.70, 0.86), smoothstep(0.0, 0.5, p.y)), smoothstep(-0.5, 0.2, p.y));
   float t = uTime * 0.018;
@@ -55,7 +50,7 @@ void main() {
 
 export function createClouds() {
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...lens, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uDensity: { value: 1 }, uOctaves: { value: 5 } },
+    uniforms: { uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uDensity: { value: 1 }, uOctaves: { value: 5 } },
     vertexShader: "void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }",
     fragmentShader: FRAGMENT,
     depthWrite: false,

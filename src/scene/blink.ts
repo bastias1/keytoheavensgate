@@ -8,7 +8,7 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** How shut the lids are `t` seconds into a blink: 0 open, 1 shut. They shut fast and open slower. */
+/** How shut the Eye is `t` seconds into a blink: 0 open, 1 shut. It shuts fast and opens slower. */
 export function shut(t: number) {
   const peak = BLINK * 0.4;
   return t < peak ? smooth(0, peak, t) : 1 - smooth(peak, BLINK, t);
@@ -20,7 +20,7 @@ export function createBlink(random = Math.random) {
   let t = -1; // seconds into the current blink, or -1 between blinks
   let again = false; // a second blink follows this one
   return {
-    /** Advances `dt` seconds and returns how shut the lids are. */
+    /** Advances `dt` seconds and returns how shut the Eye is. */
     step(dt: number, rate: number) {
       if (t < 0) {
         left -= (dt * rate) / 60; // in gap units, so moving the slider takes effect at once
