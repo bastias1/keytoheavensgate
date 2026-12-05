@@ -45,7 +45,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Open
 
-- Defaults in `tune.ts` are the user's tuned values (2026-12-03), The Eye's colour and the Pupil's size and travel (2026-12-05) are first guesses, not tuned yet. `still.webp` shows the flat Eye.
+- Defaults in `tune.ts` are the user's tuned values (2026-12-03). The Eye's colour and the Pupil's size and travel (2026-12-05) are first guesses, not tuned yet. `still.webp` shows the flat Eye.
 - Parked ideas for the empty space round the Eye: a tight ring of floating Gate Script just outside the almond; small motes of light drifting toward it.
 - The band phrases (`PHRASES` and the Whisper lines `WHISPERS` in `src/scene/bands.ts`) still need the user's approval. The current drafts: paraphrases of Ezekiel 1, "a wheel within a wheel", "nothing passes the gate unseen", "key to heavens gate".
 - Vercel project and the Cloudflare record are not set up yet.
