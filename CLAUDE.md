@@ -15,5 +15,5 @@ The Front Page of Heavensgate: one wordless 3D page at `keytoheavensgate.me`. Th
 
 ## Rules
 
-- No visible text except the title. No routes beyond `/` until the user asks.
+- No visible text except the title and the Menu. No routes beyond `/` until the user asks (the Menu's unbuilt destinations show the Lost Page).
 - Add a package only after judging three.js and the installed ones can't do the job, and say why in the commit.

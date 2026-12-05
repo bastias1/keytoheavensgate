@@ -3,11 +3,11 @@
 The public artwork at Heavensgate's bare domain. The video service itself has its own glossary in `bastias1/keytoheavensgate-video-web`.
 
 **Front Page**:
-The public page at the bare domain, apart from the app: an artwork carrying only the Heavensgate name, with no way in.
+The public page at the bare domain, apart from the app: an artwork carrying the Heavensgate name and the Menu, its way in to the other pages.
 _Avoid_: Landing page, homepage, splash page
 
 **Lost Page**:
-What a visitor sees at any address on the domain other than the Front Page: the same artwork, with the Query in place of the Eye and Bands carved with lines about being lost. Its title leads back to the Front Page.
+What a visitor sees at any address on the domain that has no page: the same artwork and Menu, with the Query in place of the Eye and Bands carved with lines about being lost. Its title leads back to the Front Page.
 _Avoid_: 404 page, error page, not-found page
 
 **Gate Script**:
@@ -44,3 +44,11 @@ _Avoid_: Highlight, flash
 **Whisper**:
 The text on a Band's inner face, in Gate Script, that keeps changing from one line to the next, unlike the fixed phrase on the Band's outer face.
 _Avoid_: Subtitle, caption, inner text
+
+**Menu**:
+The column of Strips under the title, leading to the other pages. At rest it reads as Gate Script; a Strip turns readable when the visitor points at it, and every Band takes up its word.
+_Avoid_: Navbar, nav, navigation
+
+**Strip**:
+One block of the Menu: a torn black strip carrying one destination's name, in Gate Script until pointed at, then readable. Choosing it plays the way through to that page.
+_Avoid_: Button, link, menu item, tab

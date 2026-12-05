@@ -1,0 +1,37 @@
+# Menu
+
+Status: designed (grilled 2026-12-05); prototype next
+
+The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to the other pages, in the look of a video game menu. Reference: a game settings menu of torn black tape strips with white words, the chosen one red with an "A" badge (shared 2026-12-05).
+
+## Decisions
+
+- **Place**: a column of Strips under the title, on the left. Desktop only for now: below 768 px wide or on touch screens (`(pointer: coarse)`) the Menu is hidden and the page is as before. Phones get their own pass later.
+- **Strips**: HTML over the canvas, not 3D. Black (the Bands' colour), white ink, ragged torn ends (clip-path), left-aligned, varied lengths, each tilted a little (about ±1.5°). Uppercase.
+- **Labels** (placeholders, to be renamed): VIDEOS, ARCHIVE, ABOUT, CONTACT. VIDEOS goes to the video app (`videos.`, same tab); the rest go to addresses that show the Lost Page until they are built.
+- **At rest** a Strip reads in Gate Script. **Pointed at** (hover, or keyboard focus) it turns readable with the title's flicker, left to right, faster (about 0.3 s), slides right about 8 px and shows a small four-pointed star (the Pupil's shape) at its end.
+- **Touch** (for the later phone pass): the first tap selects, the second follows.
+- **Band echo**: while a Strip is chosen, every visible Band's lines change into its word with the usual symbol-by-symbol sweep and Whisper glow: the outer Bands in Gate Script, the inner Bands readable, both faces. A new Strip restarts the sweep from what the Bands show. The Bands go back to their own lines about 1 s after the Menu is left.
+- **The Eye** looks at a Strip focused from the keyboard, as it looks at the cursor.
+- **The Lost Page** carries the same Menu.
+- **Reduced motion**: the reveal is instant, the Bands swap to the word with no sweep, and a click goes straight on with no animation.
+- **No sound** for now; maybe later.
+
+## Choosing a Strip: the way through
+
+Candidates, prototyped behind a switch in `?tune`; the chosen Strip snaps forward and the others peel off the edge under each:
+
+- **A. Through the gate**: the Bands stop and swing flat to face the viewer, concentric like a tunnel; the Pupil flares, the camera dives through the Eye, white-out.
+- **B. The Eye shuts**: the Bands spin up and collapse into the Eye, which blinks shut; black.
+- **D. The word takes over**: one rolling glow carries the word across every Band, everything flares in the Whisper glow, then white.
+
+## Prototype
+
+On a throwaway branch, behind `?menu`, nothing else changes. The way through plays, then rewinds; a `?tune` toggle "go after" navigates instead.
+
+## Open
+
+- Which way through (A, B or D) after the prototype.
+- The arrival on the next page (coming out of the white?), once the way through is chosen.
+- The real labels and pages.
+- Phones.
