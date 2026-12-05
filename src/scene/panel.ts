@@ -29,6 +29,12 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "echoOn").name("menu echo");
   bands.add(tune, "echoSpeed", 0.25, 6).name("echo sweep speed");
   bands.add(tune, "echoReturn", 0, 4).name("echo return (s)");
+  const through = gui.addFolder("way through");
+  through.add(tune, "way", ["A", "B", "D"]).name("way");
+  through.add(tune, "wayA", 0.5, 6).name("A: through the gate (s)");
+  through.add(tune, "wayB", 0.5, 6).name("B: the Eye shuts (s)");
+  through.add(tune, "wayD", 0.5, 6).name("D: the word takes over (s)");
+  through.add(tune, "goAfter").name("go after");
   const eye = gui.addFolder("eye");
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");

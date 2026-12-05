@@ -3,6 +3,7 @@ import { echo, ROOM } from "./echo";
 import { type Line, SWEEP, echoing, lineAt } from "./lines";
 import { quality } from "./quality";
 import { tune } from "./tune";
+import { flareD, ramp, way, wayNow } from "./way";
 
 // Each band's outer face carries Whispers too, carved into the band and filled with ink; its own phrase is one of the lines.
 const PHRASES = [
@@ -126,11 +127,12 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     }
     map.needsUpdate = true;
   };
-  /** Lights the symbols of `text` up to `n`, brightest at `n`; `n` < 0 lights none. */
-  const drawGlow = ({ text, readable }: Line, n: number) => {
+  /** Lights the symbols of `text` up to `n`, brightest at `n`; `n` < 0 lights none. `flare` lights the whole band, 0 to 1. */
+  const drawGlow = ({ text, readable }: Line, n: number, flare: number) => {
     const trail = Math.round(tune.glowTrail);
     const on = n >= 0 && n < L + trail;
-    const key = on ? `${text}|${n}|${readable.map(Number).join("")}|${trail}|${tune.glowColor}` : "";
+    const f = Math.round(flare * 50) / 50; // in steps, so the flare redraws at most 50 times
+    const key = on || f ? `${text}|${n}|${readable.map(Number).join("")}|${trail}|${tune.glowColor}|${f}` : "";
     if (key === lit) return;
     lit = key;
     gctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -147,6 +149,13 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
         for (let c = 0; c < copies; c++) put(gctx, text, i, c * step, readable[i]);
       }
     }
+    if (f) {
+      gctx.setTransform(1, 0, 0, 1, 0, 0);
+      gctx.shadowBlur = 0;
+      gctx.globalAlpha = f;
+      gctx.fillStyle = tune.glowColor;
+      gctx.fillRect(0, 0, W / 2, H / 2);
+    }
     glow.needsUpdate = true;
   };
   const echoed = echoing(echoReadable);
@@ -157,8 +166,9 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     /**
      * `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the
      * glow and makes the echo's change instant. `word` is the Menu's ("" for none), `echoClock` the echo's seconds.
+     * The way through D: `roll` runs one glow along the line, 0 to 1 (below 0 for none), and `flare` lights it all.
      */
-    update(clock: number, moving: boolean, word: string, echoClock: number) {
+    update(clock: number, moving: boolean, word: string, echoClock: number, roll: number, flare: number) {
       const { text, readable: [a, b], since } = lineAt(pool, clock, reveal);
       const own = { text, readable: Array.from({ length: L }, (_, i) => i >= a && i < b) };
       const { line, swept } = echoed(own, word, echoClock, !moving);
@@ -166,7 +176,8 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
       // While the echo's change and its trail run, its glow; none while the word holds; otherwise the line's own, where
       // the symbols before `since / SWEEP` have changed, so the newest changed one is just before it.
       const n = swept < L + Math.round(tune.glowTrail) ? swept - 1 : word || since < 0 ? -1 : Math.floor(since / SWEEP) - 1;
-      drawGlow(line, tune.glowOn && moving ? n : -1);
+      if (roll >= 0) drawGlow(line, Math.floor(roll * (L + Math.round(tune.glowTrail))), flare);
+      else drawGlow(line, tune.glowOn && moving ? n : -1, flare);
     },
   };
 }
@@ -206,7 +217,7 @@ export function createBands(lost: boolean) {
     const { group: ring, whispers: w, glowing, face, plain } = band(phrases[text], radius, width, whispers[text], lost, inner);
     pivot.add(ring);
     group.add(pivot);
-    return { pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth };
+    return { pivot, ring, w, glowing, face, plain, radius, speed, tilt, inner, nth };
   };
   const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
   const inkTone = new THREE.Color(), bandTone = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
@@ -214,28 +225,39 @@ export function createBands(lost: boolean) {
     group,
     /** `dt` is zero under reduced motion, which freezes the bands and the Whispers. */
     update(dt: number) {
-      spinT += dt * tune.spin;
-      driftT += dt * tune.drift;
+      // The way through, by how far through each is (0 unless it is the one playing). A: the Bands stop and swing flat
+      // to face the viewer, a tunnel; B: they spin up and collapse into the Eye; D: a glow rolls along each, then they flare.
+      const p = wayNow();
+      const [pA, pB, pD] = ["A", "B", "D"].map((k) => (way.kind === k ? p : 0));
+      const stop = 1 - ramp(pA, 0, 0.35), flat = ramp(pA, 0.05, 0.45), shrink = ramp(pB, 0.3, 0.8), flare = flareD(pD);
+      spinT += dt * tune.spin * stop * (1 + 8 * ramp(pB, 0, 0.6));
+      driftT += dt * tune.drift * stop;
       whisperT += dt * tune.whisper;
       echoT += dt * tune.echoSpeed;
-      // The Menu's word, held `echoReturn` seconds after it is left, so moving between Strips never shows the own lines.
-      const word = tune.echoOn && performance.now() - echo.left < tune.echoReturn * 1000 ? echo.word : "";
+      // The chosen Strip's word while its way plays; else the Menu's, held `echoReturn` seconds after it is left, so
+      // moving between Strips never shows the own lines.
+      const word = p > 0 ? way.word : tune.echoOn && performance.now() - echo.left < tune.echoReturn * 1000 ? echo.word : "";
       // The bump map is the drawn face, so its height follows brightness: when the ink is lighter than the band, flip it
       // so the symbols stay carved in rather than standing out.
       const carve = inkTone.set(tune.inkColor).getHSL(hsl).l > bandTone.set(tune.bandColor).getHSL(hsl).l ? -3 : 3;
-      spinners.forEach(({ pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth }, i) => {
+      spinners.forEach(({ pivot, ring, w, glowing, face, plain, radius, speed, tilt, inner, nth }, i) => {
         pivot.visible = inner ? tune.innerOn && nth < Math.round(tune.innerBands) : nth < Math.round(tune.bands);
         if (!pivot.visible) return;
-        const size = inner ? tune.innerSize / INNER_SIZE : tune.bandSize;
+        const size = (inner ? tune.innerSize / INNER_SIZE : tune.bandSize) * Math.max(1e-3, 1 - shrink);
         ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
         ring.rotation.y = spinT * speed;
-        for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
+        for (const m of glowing) m.emissiveIntensity = tune.glowOn || pD > 0 ? tune.glow : 0;
         plain.color.copy(bandTone);
         face.bumpScale = carve;
-        pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
-        pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
-        w[0].update(whisperT + i * 1.7, dt > 0, word, echoT);
-        w[1].update(whisperT + i * 1.7 + 2.3, dt > 0, word, echoT);
+        // Flat: the axis (the cylinder's y) turned onto the view, which a twist about z of a whole half turn keeps.
+        const x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35, z = tilt[2] + driftT * speed * 0.15;
+        pivot.rotation.x = THREE.MathUtils.lerp(x, Math.PI / 2, flat);
+        pivot.rotation.z = THREE.MathUtils.lerp(z, Math.round(z / Math.PI) * Math.PI, flat);
+        pivot.position.z = flat * (radius * size - 2) * 1.5; // the wider, the nearer: a tunnel down into the Eye
+        // The glow rolls from the inner Bands out, one after another.
+        const order = inner ? nth : nth + INNER.length, roll = pD > 0 ? ramp(pD, 0, 0.6) * 1.7 - order * 0.1 : -1;
+        w[0].update(whisperT + i * 1.7, dt > 0, word, echoT, roll, flare);
+        w[1].update(whisperT + i * 1.7 + 2.3, dt > 0, word, echoT, roll, flare);
       });
     },
   };

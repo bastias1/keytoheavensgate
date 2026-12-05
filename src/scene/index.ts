@@ -7,6 +7,7 @@ import { openPanel } from "./panel";
 import { createQuery } from "./query";
 import { TIERS, createWatchdog, quality, settleTier } from "./quality";
 import { tune } from "./tune";
+import { ramp, way, wayNow } from "./way";
 
 const FOV = 40;
 const EXTENT = 5.6; // half the ophanim's size with the outer band, kept on screen at any aspect
@@ -64,6 +65,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   const pointer = new THREE.Vector2(); // where the eye wants to look, -1..1 on each axis
   const look = new THREE.Vector2(); // where it looks now, eased toward `pointer`
   let lastMove = -Infinity;
+  let far = 0; // the camera's distance, to keep the Ophanim on screen
   let watchdog = createWatchdog();
   let limit = Infinity; // the pixel density the watchdog allows
   const density = () => Math.min(devicePixelRatio, quality.pixelDensity, limit);
@@ -75,7 +77,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    camera.position.z = EXTENT / (half * Math.min(1, camera.aspect));
+    far = EXTENT / (half * Math.min(1, camera.aspect));
     camera.updateProjectionMatrix();
   };
   const lookAt = (x: number, y: number) => {
@@ -121,6 +123,9 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       query.update(still.matches ? 0 : dt, time, still.matches);
     }
     bands.update(still.matches ? 0 : dt);
+    // The way through A: the camera dives through the Eye, quickening.
+    const dive = way.kind === "A" ? ramp(wayNow(), 0.45, 1) : 0;
+    camera.position.z = THREE.MathUtils.lerp(far, 0.3, dive * dive);
     frame.render(camera, time);
   };
 

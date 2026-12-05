@@ -3,6 +3,7 @@ import { createBlink } from "./blink";
 import { quality } from "./quality";
 import { ALMOND, STAR } from "./symbol";
 import { tune } from "./tune";
+import { flareD, ramp, way, wayNow } from "./way";
 
 const STAR_Y = -7.1; // the star's centre in the symbol
 const SPAN = 360; // symbol units across the Eye's square plane
@@ -93,21 +94,26 @@ export function createEye() {
 
   const blink = createBlink();
   const meet = (-15 / SPAN) * SIZE; // where the almond closes: 15 symbol units below its centre, about a quarter of its lower half
+  const glow = new THREE.Color(), to = new THREE.Vector2();
   return {
     group,
     halo,
     /** `look` is where the Eye looks, -1..1 on each axis; `dt` is zero under reduced motion, which stops the blinking. */
     update(look: THREE.Vector2, dt: number, time: number) {
+      // The way through: A flares the Pupil from the centre till it fills the almond; B shuts the Eye; D flares it with the Bands.
+      const p = wayNow();
+      const flare = way.kind === "A" ? ramp(p, 0.3, 0.7) : 0, shut = way.kind === "B" ? ramp(p, 0.65, 0.85) : 0;
+      const lit = way.kind === "D" ? flareD(p) : 0;
       // The Pupil slides toward `look`, kept within an ellipse so it stays inside the almond (up to travel 1 and size 1).
-      const l = look.lengthSq() > 1 ? look.clone().normalize() : look;
+      const l = to.copy(look).clampLength(0, 1).multiplyScalar(1 - flare);
       const at = uniforms.uPupilAt.value;
       at.set(0.5 + (l.x * TRAVEL.x * tune.pupilTravel) / SPAN, 0.5 + (-STAR_Y + l.y * TRAVEL.y * tune.pupilTravel) / SPAN);
-      uniforms.uPupilScale.value = SPAN / STAR_SPAN / tune.pupilSize;
-      material.color.set(tune.eyeColor);
+      uniforms.uPupilScale.value = SPAN / STAR_SPAN / (tune.pupilSize * (1 + 8 * flare));
+      material.color.set(tune.eyeColor).lerp(glow.set(tune.glowColor), lit);
       uniforms.uPupilColor.value.set(tune.pupilColor);
 
       // Blinking: the almond's top and bottom close to a thin line just below the centre.
-      const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;
+      const shutBy = Math.max(shut, tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0);
       const sy = 1 - 0.96 * shutBy;
       almond.scale.y = sy;
       almond.position.y = meet * (1 - sy);

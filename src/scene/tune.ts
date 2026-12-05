@@ -19,6 +19,11 @@ export const tune = {
   echoOn: true, // the Bands take up the word of the Strip pointed at (with `?menu`)
   echoSpeed: 1, // how fast that change sweeps, 1 as a Whisper's
   echoReturn: 1, // seconds after the Menu is left before the Bands go back to their own lines
+  way: "A", // the way through a chosen Strip plays (with `?menu`): A through the gate, B the Eye shuts, D the word takes over
+  wayA: 2.4, // seconds each way takes, one way; it rewinds as long
+  wayB: 1.6,
+  wayD: 2.4,
+  goAfter: false, // the way leaves for the Strip's page instead of rewinding
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness
   haloSize: 1, // its size
