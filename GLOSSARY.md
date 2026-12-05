@@ -19,14 +19,18 @@ The centrepiece: the Bands turning around a centre, which is the Eye on the Fron
 _Avoid_: Wheel, gyroscope, object
 
 **Eye**:
-The almond eye at the Ophanim's centre, framed by thin lids, that watches the visitor's cursor.
+The flat almond at the Ophanim's centre, in one colour, drawn like the Heavensgate symbol, that watches the visitor's cursor with its four-pointed star pupil.
+
+**Pupil**:
+The four-pointed star cut through the Eye, through which the sky shows; it moves to follow the visitor's cursor.
+_Avoid_: Iris, sparkle, star
 
 **Query**:
 The solid letters at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: "404".
 _Avoid_: Question mark icon, symbol
 
 **Halo**:
-The soft light behind the Eye, spilling past its lids into the sky, blurring the lids' outer edges into it.
+The soft light behind the Eye, spilling past its edge into the sky.
 _Avoid_: Aura, bloom
 
 **Band**:

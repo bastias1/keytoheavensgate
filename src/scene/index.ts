@@ -10,7 +10,6 @@ import { tune } from "./tune";
 
 const FOV = 40;
 const EXTENT = 5.6; // half the ophanim's size with the outer band, kept on screen at any aspect
-const EYE_SIZE = 2.4; // the eye's half-width, where the warp ring starts
 const IDLE_MS = 3000;
 
 /**
@@ -35,7 +34,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   scene.environmentIntensity = 0.55;
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-4, 6, 5);
-  // Soft shadows give the lids and the bands their depth.
+  // Soft shadows give the Eye and the bands their depth.
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // three r187 dropped PCFSoftShadowMap; PCF with a radius is soft
   sun.castShadow = true;
@@ -47,7 +46,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb8c8d8, 1.1));
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-  const eye = createEye(sun.position);
+  const eye = createEye();
   const bands = createBands(lost);
   const query = lost ? createQuery() : null;
   scene.add(eye.group, eye.halo, bands.group);
@@ -55,10 +54,10 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   eye.group.visible = !query; // on the Lost Page the Query stands in for the Eye; its Halo stays
   for (const g of [eye.group, bands.group, ...(query ? [query.group] : [])])
     g.traverse((o) => {
-      if (o instanceof THREE.Mesh && o !== eye.ball) o.castShadow = o.receiveShadow = true;
+      if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
     });
 
-  const frame = createFrame(renderer, scene, EYE_SIZE);
+  const frame = createFrame(renderer, scene);
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = new THREE.Vector2(); // where the eye wants to look, -1..1 on each axis
@@ -101,14 +100,12 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       ? new THREE.Vector2(Math.sin(now * 0.0003) * 0.6, Math.sin(now * 0.00023 + 1) * 0.35)
       : pointer;
     look.lerp(want, 1 - Math.exp(-dt / 0.18));
-    eye.ball.rotation.set(-look.y * 0.32, look.x * 0.5, 0);
-    eye.group.rotation.set(-look.y * 0.12, look.x * 0.18, 0);
 
-    eye.update(still.matches ? 0 : dt, time);
+    eye.update(look, still.matches ? 0 : dt, time);
     if (query) {
-      // The Query turns toward the cursor as the lids do.
-      query.group.rotation.x = eye.group.rotation.x;
-      query.group.rotation.y = eye.group.rotation.y;
+      // The Query turns a little toward the cursor.
+      query.group.rotation.x = -look.y * 0.12;
+      query.group.rotation.y = look.x * 0.18;
       query.update(still.matches ? 0 : dt, time, still.matches);
     }
     bands.update(still.matches ? 0 : dt);

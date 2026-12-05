@@ -17,10 +17,9 @@ export const tune = {
   haloOn: true, // the Halo behind the eye
   halo: 1.7, // its brightness
   haloSize: 1, // its size
-  haloEdgeOn: true, // the lids' outer edges blur into the Halo
-  haloEdge: 0.6, // how much of each lid fades out toward its border
-  shine: 0.6, // the eye's wet highlights
-  lid: 0.4, // thickness of the lid's rim
+  eyeColor: "#17191c", // the Eye's one colour (the Bands' ink)
+  pupilSize: 1, // the Pupil's size, 1 as in the symbol
+  pupilTravel: 1, // how far the Pupil slides toward the cursor
   blinkOn: true, // the eye blinks
   blinkRate: 4.26, // blinks a minute
   queryText: "NOT FOUND", // what the Lost Page's Query reads, in the title's font
@@ -34,8 +33,5 @@ export const tune = {
   glintOn: false, // a band of light sweeps across it now and then, in the Whisper glow's colour
   glint: 0.2, // its brightness
   glintEvery: 4, // seconds from one glint to the next
-  warp: 1, // strength of the bend round the eye
-  fringeOn: false, // the colour fringe round the warp
-  fringe: 0.6, // its strength
   clouds: 0.4, // cloud cover
 };

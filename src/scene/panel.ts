@@ -28,10 +28,9 @@ export async function openPanel(lost: boolean, restart: () => void) {
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");
   eye.add(tune, "haloSize", 0.3, 3).name("halo size");
-  eye.add(tune, "haloEdgeOn").name("halo blurs lid edge");
-  eye.add(tune, "haloEdge", 0.05, 0.9).name("edge blur");
-  eye.add(tune, "shine", 0, 3);
-  eye.add(tune, "lid", 0.04, 0.4);
+  eye.addColor(tune, "eyeColor").name("colour");
+  eye.add(tune, "pupilSize", 0.3, 2).name("pupil size");
+  eye.add(tune, "pupilTravel", 0, 2).name("pupil travel");
   eye.add(tune, "blinkOn").name("blink");
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
   if (lost) {
@@ -49,9 +48,6 @@ export async function openPanel(lost: boolean, restart: () => void) {
     query.add(tune, "glintEvery", 1, 12).name("glint every (s)");
   }
   const sky = gui.addFolder("sky");
-  sky.add(tune, "warp", 0, 10);
-  sky.add(tune, "fringeOn").name("fringe");
-  sky.add(tune, "fringe", 0, 4).name("fringe strength");
   sky.add(tune, "clouds", 0.4, 1.6);
   // The device's budget (quality.ts). Pixel density, octaves and sky scale act at once; the rest rebuild the scene on release.
   const q = gui.addFolder("quality");
@@ -65,8 +61,6 @@ export async function openPanel(lost: boolean, restart: () => void) {
     q.add(quality, "msaa", [0, 2, 4, 8]).name("msaa"),
     q.add(quality, "shadowSize", [512, 1024, 2048, 4096]).name("shadow map"),
     q.add(quality, "bandSegments", 32, 512, 16).name("band segments"),
-    q.add(quality, "ballSegments", 16, 256, 8).name("eye segments"),
-    q.add(quality, "lidColumns", 24, 384, 8).name("lid columns"),
     q.add(quality, "whisperWidth", [1024, 2048, 4096, 8192]).name("whisper width"),
     q.add(quality, "anisotropy", [1, 2, 4, 8, 16]).name("anisotropy"),
   ];

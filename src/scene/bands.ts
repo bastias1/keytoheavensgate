@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { SWEEP, lineAt } from "./lines";
 import { quality } from "./quality";
 import { tune } from "./tune";
-import { LENS_GLSL, lens } from "./warp";
 
 // Each band's outer face carries Whispers too, carved into the white and filled with near-black ink; its own phrase is one of the lines.
 export const PHRASES = [
@@ -162,37 +161,17 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   };
 }
 
-/** Bends a band's vertices in the lens, by how far behind the eye they lie (nothing in front of z 0.6 moves). */
-function bend<T extends THREE.Material>(m: T) {
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lens);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>
-${LENS_GLSL}`)
-      .replace(
-        "#include <project_vertex>",
-        `#include <project_vertex>
-  float wz = (modelMatrix * vec4(transformed, 1.0)).z;
-  vec2 np = gl_Position.xy / gl_Position.w * 0.5;
-  np.x *= uLensAspect;
-  vec2 push = lensPush(np) * (1.0 - smoothstep(-0.6, 0.6, wz));
-  gl_Position.xy += vec2(push.x / uLensAspect, push.y) * 2.0 * gl_Position.w;`,
-      );
-  };
-  return m;
-}
-
 function band(text: string, radius: number, width: number, lines: string[], reveal: boolean) {
   const inner = whisper(lines, radius, width, 64, quality.whisperWidth / 2, true, reveal);
   const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
-  const face = bend(new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit }));
-  const plain = bend(new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide }));
+  const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit });
+  const plain = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide });
   const g = new THREE.Group();
   const seg = quality.bandSegments;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
   const inside = new THREE.CylinderGeometry(radius - THICK, radius - THICK, width, seg, 1, true);
-  const whispers = bend(new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit }));
+  const whispers = new THREE.MeshStandardMaterial({ map: inner.map, roughness: 0.55, side: THREE.BackSide, emissiveMap: inner.glow, ...lit });
   g.add(new THREE.Mesh(inside, whispers));
   for (const y of [-width / 2, width / 2]) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(radius - THICK, radius, seg), plain);
