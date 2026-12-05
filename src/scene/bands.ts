@@ -240,7 +240,8 @@ export function createBands(lost: boolean) {
         b.want = want;
         const rate = want ? 1 / tune.echoLevel : -1 / tune.echoBack;
         b.level = dt > 0 ? THREE.MathUtils.clamp(b.level + rate * dt, 0, 1) : Number(want);
-        const level = ramp(b.level, 0, 1);
+        // Slow, fast, slow: its speed rises and falls like a bell, peaking at `echoEase` times its average.
+        const t = b.level, level = t ** tune.echoEase / (t ** tune.echoEase + (1 - t) ** tune.echoEase);
         b.drift += drift * (1 - level);
         ring.rotation.y = spinT * speed;
         const wave = level * tune.echoWave, phase = nth + (inner ? 2 : 0);

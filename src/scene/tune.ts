@@ -20,6 +20,7 @@ export const tune = {
   echoSpeed: 1, // how fast its word sweeps readable, 1 as a Whisper's
   echoLevel: 0.6, // seconds it takes to swing level
   echoBack: 0.3, // seconds it takes to swing back
+  echoEase: 3, // how slowly the swing starts and ends: 1 even, higher eases more
   echoWave: 0.08, // how far it rocks while level (radians)
   echoReturn: 0.2, // seconds after the Menu is left before it goes back
   way: "A", // the way through a chosen Strip plays (a prototype, with `?menu`): A through the gate, B the Eye shuts, D the word takes over
