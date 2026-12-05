@@ -46,7 +46,7 @@ The text on a Band's inner face, in Gate Script, that keeps changing from one li
 _Avoid_: Subtitle, caption, inner text
 
 **Menu**:
-The column of Strips under the title, leading to the other pages. At rest it reads as Gate Script; a Strip turns readable when the visitor points at it, and its Band swings level through the middle, its word readable.
+The column of Strips under the title, leading to the other pages. At rest it reads as Gate Script; a Strip turns readable when the visitor points at it, and its Band swings level through the middle, its word readable as it turns.
 _Avoid_: Navbar, nav, navigation
 
 **Strip**:

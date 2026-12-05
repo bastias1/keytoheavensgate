@@ -19,7 +19,9 @@ export const tune = {
   echoOn: true, // the Band of the Strip pointed at levels out in the middle and its word turns readable
   echoSpeed: 1, // how fast its word sweeps readable, 1 as a Whisper's
   echoLevel: 0.6, // seconds it takes to swing level
-  echoReturn: 1, // seconds after the Menu is left before it goes back
+  echoBack: 0.3, // seconds it takes to swing back
+  echoWave: 0.08, // how far it rocks while level (radians)
+  echoReturn: 0.2, // seconds after the Menu is left before it goes back
   way: "A", // the way through a chosen Strip plays (a prototype, with `?menu`): A through the gate, B the Eye shuts, D the word takes over
   wayA: 2.4, // seconds each way takes, one way; it rewinds as long
   wayB: 1.6,

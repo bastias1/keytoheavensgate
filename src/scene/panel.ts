@@ -29,6 +29,8 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "echoOn").name("menu echo");
   bands.add(tune, "echoSpeed", 0.25, 6).name("echo sweep speed");
   bands.add(tune, "echoLevel", 0.1, 3).name("echo swing (s)");
+  bands.add(tune, "echoBack", 0.05, 3).name("echo swing back (s)");
+  bands.add(tune, "echoWave", 0, 0.4).name("echo wave");
   bands.add(tune, "echoReturn", 0, 4).name("echo return (s)");
   const through = gui.addFolder("way through");
   through.add(tune, "way", ["A", "B", "D"]).name("way");

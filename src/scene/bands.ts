@@ -144,13 +144,9 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
   };
   const echoed = echoing(true);
   draw({ text: pool[0], readable: Array(L).fill(false) });
-  // Where the copies of the line sit round the band, in radians: one every `period`, the first one's middle at `mid`.
-  const period = (2 * Math.PI) / copies, mid = (period * ctx.measureText(pool[0]).width) / 2 / step;
   return {
     map,
     glow,
-    /** The turn nearest `turn` (radians about the band's axis) that puts a copy's middle at the front, facing the viewer. */
-    front: (turn: number) => Math.round((turn + mid) / period) * period - mid,
     /**
      * `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the
      * glow and makes the echo's change instant. `word` is the Strip pointed at ("" for none), `echoClock` the echo's seconds.
@@ -197,7 +193,7 @@ export function createBands(lost: boolean) {
   const whispers = lost ? LOST_WHISPERS : WHISPERS;
   const group = new THREE.Group();
   // Each clock runs at its own slider speed, so moving a slider never makes a band jump.
-  let whisperT = 0, echoT = 0;
+  let spinT = 0, whisperT = 0, echoT = 0, waveT = 0;
   const make = (inner: boolean) => ([radius, width, speed, tilt]: (typeof BANDS)[number], nth: number) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
@@ -207,8 +203,8 @@ export function createBands(lost: boolean) {
     const { group: ring, whispers: w, glowing, face, plain } = band(word, radius, width, whispers[text], lost);
     pivot.add(ring);
     group.add(pivot);
-    // Its own spin and drift clocks, which stop while it is level; `level` 0 to 1, and the pose it levels to.
-    const state = { turn: 0, drift: 0, level: 0, want: false, aimY: 0, aimZ: 0 };
+    // Its own drift clock, which stops while it is level; `level` 0 to 1, and the turn about z it levels to.
+    const state = { drift: 0, level: 0, want: false, aimZ: 0 };
     return { pivot, ring, w, glowing, face, plain, radius, speed, tilt, inner, nth, word, state };
   };
   const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
@@ -222,9 +218,11 @@ export function createBands(lost: boolean) {
       const p = wayNow();
       const [pA, pB, pD] = ["A", "B", "D"].map((k) => (way.kind === k ? p : 0));
       const stop = 1 - ramp(pA, 0, 0.35), flat = ramp(pA, 0.05, 0.45), shrink = ramp(pB, 0.3, 0.8), flare = flareD(pD);
-      const spin = dt * tune.spin * stop * (1 + 8 * ramp(pB, 0, 0.6)), drift = dt * tune.drift * stop;
+      spinT += dt * tune.spin * stop * (1 + 8 * ramp(pB, 0, 0.6));
+      const drift = dt * tune.drift * stop;
       whisperT += dt * tune.whisper;
       echoT += dt * tune.echoSpeed;
+      waveT += dt;
       // The chosen Strip's word while its way plays; else the one pointed at, held `echoReturn` seconds after the Menu is left.
       const word = p > 0 ? way.word : tune.echoOn && performance.now() - echo.left < tune.echoReturn * 1000 ? echo.word : "";
       // The bump map is the drawn face, so its height follows brightness: when the ink is lighter than the band, flip it
@@ -235,21 +233,23 @@ export function createBands(lost: boolean) {
         if (!pivot.visible) return;
         const size = (inner ? tune.innerSize / INNER_SIZE : tune.bandSize) * Math.max(1e-3, 1 - shrink);
         ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
-        // Its Strip pointed at, the Band stops and swings level through the middle, its word turned to the front.
+        // Its Strip pointed at, the Band swings level through the middle and rocks there gently, its word still turning.
         const x = tilt[0] + Math.sin(b.drift * 0.05 + tilt[1]) * 0.35, z = tilt[2] + b.drift * speed * 0.15;
         const want = word === own;
-        if (want && !b.want) [b.aimZ, b.aimY] = [Math.round(z / (2 * Math.PI)) * 2 * Math.PI, w[1].front(tilt[1] + b.turn) - tilt[1]];
+        if (want && !b.want) b.aimZ = Math.round(z / (2 * Math.PI)) * 2 * Math.PI;
         b.want = want;
-        b.level = dt > 0 ? THREE.MathUtils.clamp(b.level + ((want ? 1 : -1) * dt) / tune.echoLevel, 0, 1) : Number(want);
+        const rate = want ? 1 / tune.echoLevel : -1 / tune.echoBack;
+        b.level = dt > 0 ? THREE.MathUtils.clamp(b.level + rate * dt, 0, 1) : Number(want);
         const level = ramp(b.level, 0, 1);
-        b.turn += spin * speed * (1 - level);
         b.drift += drift * (1 - level);
-        ring.rotation.y = THREE.MathUtils.lerp(b.turn, b.aimY, level);
+        ring.rotation.y = spinT * speed;
+        const wave = level * tune.echoWave, phase = nth + (inner ? 2 : 0);
         for (const m of glowing) m.emissiveIntensity = tune.glowOn || pD > 0 ? tune.glow : 0;
         plain.color.copy(bandTone);
         face.bumpScale = carve;
         // Flat: the axis (the cylinder's y) turned onto the view, which a twist about z of a whole half turn keeps.
-        const lx = THREE.MathUtils.lerp(x, 0, level), lz = THREE.MathUtils.lerp(z, b.aimZ, level);
+        const lx = THREE.MathUtils.lerp(x, 0, level) + wave * Math.sin(waveT * 1.3 + phase);
+        const lz = THREE.MathUtils.lerp(z, b.aimZ, level) + wave * 0.6 * Math.sin(waveT * 0.9 + phase * 2);
         pivot.rotation.x = THREE.MathUtils.lerp(lx, Math.PI / 2, flat);
         pivot.rotation.z = THREE.MathUtils.lerp(lz, Math.round(lz / Math.PI) * Math.PI, flat);
         pivot.position.z = flat * (radius * size - 2) * 1.5; // the wider, the nearer: a tunnel down into the Eye
