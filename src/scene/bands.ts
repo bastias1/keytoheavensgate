@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { SWEEP, lineAt } from "./lines";
+import { echo, ROOM } from "./echo";
+import { type Line, SWEEP, echoing, lineAt } from "./lines";
 import { quality } from "./quality";
 import { tune } from "./tune";
 
@@ -68,9 +69,10 @@ function wrap(canvas: HTMLCanvasElement, mirror: boolean) {
  * The Whisper's textures: the current line repeated round the band (`map`), redrawn only when it changes, and the
  * glow of the symbols just changed (`glow`, half size since it is soft): each flares as the change reaches it and
  * cools over the next `tune.glowTrail` symbols. With `reveal` (the Lost Page) the lines turn readable in turn (`lineAt`).
+ * While the Menu is pointed at, it takes up the word instead (`echoing`), readable with `echoReadable`, else in Gate Script.
  */
-function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean, reveal: boolean) {
-  const L = Math.max(...lines.map((l) => l.length));
+function whisper(lines: string[], radius: number, width: number, H: number, maxW: number, mirror: boolean, reveal: boolean, echoReadable: boolean) {
+  const L = Math.max(location.search.includes("menu") ? ROOM : 0, ...lines.map((l) => l.length)); // room only behind `?menu`
   const pool = lines.map((l) => l.padEnd(L)); // equal lengths, so every symbol has a partner to morph into
   const W = Math.min(maxW, Math.round((H * (2 * Math.PI * radius)) / width));
   const canvas = document.createElement("canvas");
@@ -105,8 +107,8 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     c.font = gate;
     c.textAlign = "start";
   };
-  const draw = (text: string, [a, b]: [number, number]) => {
-    const key = `${text}|${a}|${b}|${tune.bandColor}|${tune.inkColor}`;
+  const draw = ({ text, readable }: Line) => {
+    const key = `${text}|${readable.map(Number).join("")}|${tune.bandColor}|${tune.inkColor}`;
     if (key === shown) return;
     shown = key;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -115,20 +117,20 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     ctx.scale(W / (copies * step), 1);
     ctx.fillStyle = tune.inkColor;
     for (let k = 0; k < copies; k++) {
-      if (a === b) {
+      if (!readable.includes(true)) {
         ctx.fillText(`${text} - `, k * step, y);
         continue;
       }
-      for (let i = 0; i < L; i++) put(ctx, text, i, k * step, i >= a && i < b);
+      for (let i = 0; i < L; i++) put(ctx, text, i, k * step, readable[i]);
       ctx.fillText(" - ", k * step + ctx.measureText(text).width, y);
     }
     map.needsUpdate = true;
   };
   /** Lights the symbols of `text` up to `n`, brightest at `n`; `n` < 0 lights none. */
-  const drawGlow = (text: string, n: number, [a, b]: [number, number]) => {
+  const drawGlow = ({ text, readable }: Line, n: number) => {
     const trail = Math.round(tune.glowTrail);
     const on = n >= 0 && n < L + trail;
-    const key = on ? `${text}|${n}|${a}|${b}|${trail}|${tune.glowColor}` : "";
+    const key = on ? `${text}|${n}|${readable.map(Number).join("")}|${trail}|${tune.glowColor}` : "";
     if (key === lit) return;
     lit = key;
     gctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -142,28 +144,37 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
       for (let i = Math.max(0, n - trail + 1); i <= Math.min(n, L - 1); i++) {
         if (text[i] === " ") continue;
         gctx.globalAlpha = 1 - (n - i) / trail;
-        for (let c = 0; c < copies; c++) put(gctx, text, i, c * step, i >= a && i < b);
+        for (let c = 0; c < copies; c++) put(gctx, text, i, c * step, readable[i]);
       }
     }
     glow.needsUpdate = true;
   };
-  draw(pool[0], [0, 0]);
+  const echoed = echoing(echoReadable);
+  draw({ text: pool[0], readable: Array(L).fill(false) });
   return {
     map,
     glow,
-    /** `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the glow. */
-    update(clock: number, moving: boolean) {
-      const { text, readable, since } = lineAt(pool, clock, reveal);
-      draw(text, readable);
-      // The symbols before `since / SWEEP` have changed, so the newest changed one is just before it.
-      drawGlow(text, tune.glowOn && moving && since >= 0 ? Math.floor(since / SWEEP) - 1 : -1, readable);
+    /**
+     * `clock` is Whisper seconds since the start; `moving` is false while it is frozen (reduced motion), which hides the
+     * glow and makes the echo's change instant. `word` is the Menu's ("" for none), `echoClock` the echo's seconds.
+     */
+    update(clock: number, moving: boolean, word: string, echoClock: number) {
+      const { text, readable: [a, b], since } = lineAt(pool, clock, reveal);
+      const own = { text, readable: Array.from({ length: L }, (_, i) => i >= a && i < b) };
+      const { line, swept } = echoed(own, word, echoClock, !moving);
+      draw(line);
+      // While the echo's change and its trail run, its glow; none while the word holds; otherwise the line's own, where
+      // the symbols before `since / SWEEP` have changed, so the newest changed one is just before it.
+      const n = swept < L + Math.round(tune.glowTrail) ? swept - 1 : word || since < 0 ? -1 : Math.floor(since / SWEEP) - 1;
+      drawGlow(line, tune.glowOn && moving ? n : -1);
     },
   };
 }
 
-function band(text: string, radius: number, width: number, lines: string[], reveal: boolean) {
-  const inner = whisper(lines, radius, width, 64, quality.whisperWidth / 2, true, reveal);
-  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal);
+/** `readable`: the Menu's word shows readable on it (the inner group), not in Gate Script. */
+function band(text: string, radius: number, width: number, lines: string[], reveal: boolean, readable: boolean) {
+  const inner = whisper(lines, radius, width, 64, quality.whisperWidth / 2, true, reveal, readable);
+  const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal, readable);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
   const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit });
   const plain = new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }); // the rims, in the band's colour
@@ -187,12 +198,12 @@ export function createBands(lost: boolean) {
   const [phrases, whispers] = lost ? [LOST_PHRASES, LOST_WHISPERS] : [PHRASES, WHISPERS];
   const group = new THREE.Group();
   // Each clock runs at its own slider speed, so moving a slider never makes a band jump.
-  let spinT = 0, driftT = 0, whisperT = 0;
+  let spinT = 0, driftT = 0, whisperT = 0, echoT = 0;
   const make = (inner: boolean) => ([radius, width, speed, tilt]: (typeof BANDS)[number], nth: number) => {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
     const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing, face, plain } = band(phrases[text], radius, width, whispers[text], lost);
+    const { group: ring, whispers: w, glowing, face, plain } = band(phrases[text], radius, width, whispers[text], lost, inner);
     pivot.add(ring);
     group.add(pivot);
     return { pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth };
@@ -206,6 +217,9 @@ export function createBands(lost: boolean) {
       spinT += dt * tune.spin;
       driftT += dt * tune.drift;
       whisperT += dt * tune.whisper;
+      echoT += dt * tune.echoSpeed;
+      // The Menu's word, held `echoReturn` seconds after it is left, so moving between Strips never shows the own lines.
+      const word = tune.echoOn && performance.now() - echo.left < tune.echoReturn * 1000 ? echo.word : "";
       // The bump map is the drawn face, so its height follows brightness: when the ink is lighter than the band, flip it
       // so the symbols stay carved in rather than standing out.
       const carve = inkTone.set(tune.inkColor).getHSL(hsl).l > bandTone.set(tune.bandColor).getHSL(hsl).l ? -3 : 3;
@@ -220,8 +234,8 @@ export function createBands(lost: boolean) {
         face.bumpScale = carve;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
-        w[0].update(whisperT + i * 1.7, dt > 0);
-        w[1].update(whisperT + i * 1.7 + 2.3, dt > 0);
+        w[0].update(whisperT + i * 1.7, dt > 0, word, echoT);
+        w[1].update(whisperT + i * 1.7 + 2.3, dt > 0, word, echoT);
       });
     },
   };

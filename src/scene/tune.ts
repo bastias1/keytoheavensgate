@@ -16,6 +16,9 @@ export const tune = {
   glow: 6, // how bright
   glowTrail: 13, // how many symbols behind the change still glow
   glowColor: "#ffffff", // the Whisper glow's and the Halo's colour
+  echoOn: true, // the Bands take up the word of the Strip pointed at (with `?menu`)
+  echoSpeed: 1, // how fast that change sweeps, 1 as a Whisper's
+  echoReturn: 1, // seconds after the Menu is left before the Bands go back to their own lines
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness
   haloSize: 1, // its size

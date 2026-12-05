@@ -26,6 +26,9 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "glow", 0, 6).name("glow strength");
   bands.add(tune, "glowTrail", 1, 20, 1).name("glow trail");
   bands.addColor(tune, "glowColor").name("glow colour");
+  bands.add(tune, "echoOn").name("menu echo");
+  bands.add(tune, "echoSpeed", 0.25, 6).name("echo sweep speed");
+  bands.add(tune, "echoReturn", 0, 4).name("echo return (s)");
   const eye = gui.addFolder("eye");
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");

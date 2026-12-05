@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { stillGate } from "./reveal";
 
@@ -55,6 +56,13 @@ function Strip({ word, href, tilt, pad, seed }: (typeof STRIPS)[number] & { seed
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const on = hover || focus;
+
+  // The Bands take up the word while it is pointed at.
+  useEffect(() => {
+    if (!on) return;
+    point(word, true);
+    return () => point(word, false);
+  }, [on, word]);
 
   return (
     <a

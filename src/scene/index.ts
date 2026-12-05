@@ -78,11 +78,20 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     camera.position.z = EXTENT / (half * Math.min(1, camera.aspect));
     camera.updateProjectionMatrix();
   };
+  const lookAt = (x: number, y: number) => {
+    pointer.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+    lastMove = performance.now();
+  };
   const onPointer = (e: PointerEvent) => {
     // A mouse is followed as it moves; on a touch screen the eye looks toward the last tap.
     if (e.pointerType !== "mouse" && e.type === "pointermove") return;
-    pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    lastMove = performance.now();
+    lookAt(e.clientX, e.clientY);
+  };
+  // A Strip focused from the keyboard draws the eye's look, as the cursor does.
+  const onFocus = (e: FocusEvent) => {
+    if (!(e.target instanceof Element) || !e.target.matches('nav[aria-label="Menu"] :focus-visible')) return;
+    const r = e.target.getBoundingClientRect();
+    lookAt(r.x + r.width / 2, r.y + r.height / 2);
   };
 
   let time = 0, last = performance.now(), raf = 0;
@@ -123,6 +132,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   addEventListener("resize", resize);
   addEventListener("pointermove", onPointer, { passive: true });
   addEventListener("pointerdown", onPointer, { passive: true });
+  addEventListener("focusin", onFocus);
   return () => {
     stopped = true;
     panel?.destroy();
@@ -130,6 +140,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     removeEventListener("resize", resize);
     removeEventListener("pointermove", onPointer);
     removeEventListener("pointerdown", onPointer);
+    removeEventListener("focusin", onFocus);
     frame.dispose();
     pmrem.dispose();
     renderer.dispose();

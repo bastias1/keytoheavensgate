@@ -29,3 +29,29 @@ export function lineAt(pool: string[], clock: number, reveal: boolean): { text: 
   const r = t - 2 * HOLD - S;
   return { text: morph(from, to, r), readable: [swept(r), L], since: r };
 }
+
+/** A line as drawn: its symbols, and which of them are readable (the rest are Gate Script). */
+export type Line = { text: string; readable: boolean[] };
+
+/**
+ * A Whisper taking up the Menu's word. Each call says what it shows at echo `clock` seconds, given its `own` line then
+ * and the `word` pointed at ("" for none): a new word starts a sweep from what it shows into the word (as many copies
+ * as fit, centred; `readable` or Gate Script), and "" sweeps back into its own line. `swept` counts the symbols changed
+ * so far, running on past the end for the glow's trail; `instant` (reduced motion) makes the change at once.
+ */
+export function echoing(readable: boolean) {
+  let word = "", start = -Infinity, from: Line | null = null, shown: Line | null = null;
+  return (own: Line, next: string, clock: number, instant: boolean) => {
+    const L = own.text.length;
+    if (next !== word) [word, start, from] = [next, clock, shown ?? own];
+    const swept = instant ? Infinity : Math.floor((clock - start) / SWEEP);
+    let to = own;
+    if (word) {
+      const fill = Array(Math.max(1, Math.floor((L + 3) / (word.length + 3)))).fill(word).join(" - ");
+      to = { text: fill.padStart(Math.ceil((L + fill.length) / 2)).padEnd(L).slice(0, L), readable: Array(L).fill(readable) };
+    }
+    const f = from ?? own;
+    shown = { text: to.text.slice(0, swept) + f.text.slice(swept), readable: f.readable.map((r, i) => (i < swept ? to.readable[i] : r)) };
+    return { line: shown, swept };
+  };
+}
