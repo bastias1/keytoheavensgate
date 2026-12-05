@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Scene } from "@/components/scene";
+import { Menu } from "@/components/menu";
 import { Title } from "@/components/title";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function NotFound() {
     <main data-lost>
       <Scene lost />
       <Title home />
+      <Menu />
       <p className="sr-only">Page not found</p>
     </main>
   );

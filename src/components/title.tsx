@@ -2,28 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { stillGate } from "./reveal";
 
 const WORD = "keytoheavensgate";
 // One loop, in ms: type in Gate Script, turn readable left to right, hold, delete, pause.
 const TYPE = 1000, REVEAL = 800, HOLD = 4000, DELETE = 600, PAUSE = 1500;
 const LOOP = TYPE + REVEAL + HOLD + DELETE + PAUSE;
-const FLICKER = 120; // each letter flickers between the two scripts this long before it settles
 
 /** What the title shows `ms` into the loop: how many letters, and which of them are still Gate Script. */
 function titleAt(ms: number) {
   const n = WORD.length;
   const t = ms % LOOP;
   if (t < TYPE) return { shown: Math.ceil((t / TYPE) * n), gate: () => true };
-  if (t < TYPE + REVEAL) {
-    const r = t - TYPE;
-    return {
-      shown: n,
-      gate: (i: number) => {
-        const since = r - (i / n) * (REVEAL - FLICKER);
-        return since < 0 || (since < FLICKER && Math.floor(since / 40) % 2 === 0);
-      },
-    };
-  }
+  if (t < TYPE + REVEAL) return { shown: n, gate: (i: number) => stillGate(t - TYPE, i, n, REVEAL) };
   if (t < TYPE + REVEAL + HOLD) return { shown: n, gate: () => false };
   const d = t - TYPE - REVEAL - HOLD;
   return { shown: d < DELETE ? Math.floor((1 - d / DELETE) * n) : 0, gate: () => false };
