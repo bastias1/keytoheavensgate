@@ -45,7 +45,7 @@ Reference for the eye and mood: a giant almond eye ringed by bands, floating in 
 
 ## Open
 
-- Defaults in `tune.ts` are the user's tuned values (2026-12-05): black Bands with white text, no clouds on white, no Halo, a white Pupil at 0.8. `still.webp` and `still-lost.webp` show this look.
+- Defaults in `tune.ts` are the user's tuned values (2026-12-05): two outer and two inner Bands, black with white text, no clouds on white, no Halo, a white Pupil at 0.8. `still.webp` and `still-lost.webp` show this look.
 - The Lost Page's Query is near-black (the Eye's colour) since 2026-12-05, so it reads on the white sky.
 - Parked ideas for the empty space round the Eye: a tight ring of floating Gate Script just outside the almond; small motes of light drifting toward it.
 - The band phrases (`PHRASES` and the Whisper lines `WHISPERS` in `src/scene/bands.ts`) still need the user's approval. The current drafts: paraphrases of Ezekiel 1, "a wheel within a wheel", "nothing passes the gate unseen", "key to heavens gate".

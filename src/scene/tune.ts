@@ -1,6 +1,6 @@
 /** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-05). The dev-only panel (`?tune`) edits them; production never does. */
 export const tune = {
-  bands: 3, // how many outer bands show
+  bands: 2, // how many outer bands show
   bandSize: 1, // the outer bands' radii, scaled toward the eye
   bandWidth: 0.8, // the outer bands' width
   innerOn: true, // the inner group of bands, close to the eye
