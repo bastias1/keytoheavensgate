@@ -100,7 +100,8 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       ? new THREE.Vector2(Math.sin(now * 0.0003) * 0.6, Math.sin(now * 0.00023 + 1) * 0.35)
       : pointer;
     look.lerp(want, 1 - Math.exp(-dt / 0.18));
-
+    // The almond turns a little toward the cursor too, as the lids used to, while the Pupil slides further.
+    eye.group.rotation.set(-look.y * 0.12 * tune.eyeTurn, look.x * 0.18 * tune.eyeTurn, 0);
     eye.update(look, still.matches ? 0 : dt, time);
     if (query) {
       // The Query turns a little toward the cursor.

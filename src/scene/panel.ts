@@ -33,6 +33,7 @@ export async function openPanel(lost: boolean, restart: () => void) {
   eye.addColor(tune, "eyeColor").name("colour");
   eye.add(tune, "pupilSize", 0.3, 1.3).name("pupil size");
   eye.add(tune, "pupilTravel", 0, 1).name("pupil travel");
+  eye.add(tune, "eyeTurn", 0, 4).name("eye turn");
   eye.add(tune, "blinkOn").name("blink");
   eye.add(tune, "blinkRate", 0, 60).name("blinks a minute");
   if (lost) {

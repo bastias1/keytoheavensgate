@@ -22,6 +22,7 @@ export const tune = {
   eyeColor: "#17191c", // the Eye's one colour (the Bands' ink)
   pupilSize: 1, // the Pupil's size, 1 as in the symbol
   pupilTravel: 1, // how far the Pupil slides toward the cursor
+  eyeTurn: 1, // how far the almond itself turns toward the cursor; 0 keeps it still
   blinkOn: true, // the eye blinks
   blinkRate: 4.26, // blinks a minute
   queryText: "NOT FOUND", // what the Lost Page's Query reads, in the title's font
