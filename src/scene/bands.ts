@@ -106,14 +106,14 @@ function whisper(lines: string[], radius: number, width: number, H: number, maxW
     c.textAlign = "start";
   };
   const draw = (text: string, [a, b]: [number, number]) => {
-    const key = `${text}|${a}|${b}`;
+    const key = `${text}|${a}|${b}|${tune.bandColor}|${tune.inkColor}`;
     if (key === shown) return;
     shown = key;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = tune.bandColor;
     ctx.fillRect(0, 0, W, H);
     ctx.scale(W / (copies * step), 1);
-    ctx.fillStyle = "#17191c";
+    ctx.fillStyle = tune.inkColor;
     for (let k = 0; k < copies; k++) {
       if (a === b) {
         ctx.fillText(`${text} - `, k * step, y);
@@ -166,7 +166,7 @@ function band(text: string, radius: number, width: number, lines: string[], reve
   const outer = whisper([text, ...lines.slice().reverse()], radius, width, 112, quality.whisperWidth, false, reveal);
   const lit = { emissive: 0xffffff, emissiveIntensity: 0 }; // the Whisper glow, its strength set each frame
   const face = new THREE.MeshStandardMaterial({ map: outer.map, bumpMap: outer.map, bumpScale: 3, roughness: 0.5, emissiveMap: outer.glow, ...lit });
-  const plain = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, side: THREE.DoubleSide });
+  const plain = new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }); // the rims, in the band's colour
   const g = new THREE.Group();
   const seg = quality.bandSegments;
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, seg, 1, true), face));
@@ -179,7 +179,7 @@ function band(text: string, radius: number, width: number, lines: string[], reve
     rim.position.y = y;
     g.add(rim);
   }
-  return { group: g, whispers: [inner, outer], glowing: [face, whispers] };
+  return { group: g, whispers: [inner, outer], glowing: [face, whispers], plain };
 }
 
 /** `lost`: carry the Lost Page's lines instead of the Front Page's. */
@@ -192,10 +192,10 @@ export function createBands(lost: boolean) {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
     const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing } = band(phrases[text], radius, width, whispers[text], lost);
+    const { group: ring, whispers: w, glowing, plain } = band(phrases[text], radius, width, whispers[text], lost);
     pivot.add(ring);
     group.add(pivot);
-    return { pivot, ring, w, glowing, speed, tilt, inner, nth };
+    return { pivot, ring, w, glowing, plain, speed, tilt, inner, nth };
   };
   const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
   return {
@@ -205,13 +205,14 @@ export function createBands(lost: boolean) {
       spinT += dt * tune.spin;
       driftT += dt * tune.drift;
       whisperT += dt * tune.whisper;
-      spinners.forEach(({ pivot, ring, w, glowing, speed, tilt, inner, nth }, i) => {
+      spinners.forEach(({ pivot, ring, w, glowing, plain, speed, tilt, inner, nth }, i) => {
         pivot.visible = inner ? tune.innerOn && nth < Math.round(tune.innerBands) : nth < Math.round(tune.bands);
         if (!pivot.visible) return;
         const size = inner ? tune.innerSize / INNER_SIZE : tune.bandSize;
         ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
         ring.rotation.y = spinT * speed;
         for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
+        plain.color.set(tune.bandColor);
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
         w[0].update(whisperT + i * 1.7, dt > 0);

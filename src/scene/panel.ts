@@ -20,6 +20,8 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "spin", 0, 4);
   bands.add(tune, "drift", 0, 20);
   bands.add(tune, "whisper", 0, 4).name("whisper speed");
+  bands.addColor(tune, "bandColor").name("colour");
+  bands.addColor(tune, "inkColor").name("text colour");
   bands.add(tune, "glowOn").name("glow");
   bands.add(tune, "glow", 0, 6).name("glow strength");
   bands.add(tune, "glowTrail", 1, 20, 1).name("glow trail");
@@ -48,7 +50,9 @@ export async function openPanel(lost: boolean, restart: () => void) {
     query.add(tune, "glintEvery", 1, 12).name("glint every (s)");
   }
   const sky = gui.addFolder("sky");
-  sky.add(tune, "clouds", 0.4, 1.6);
+  sky.add(tune, "cloudsOn").name("clouds");
+  sky.addColor(tune, "background").name("background");
+  sky.add(tune, "clouds", 0.4, 1.6).name("cloud cover");
   // The device's budget (quality.ts). Pixel density, octaves and sky scale act at once; the rest rebuild the scene on release.
   const q = gui.addFolder("quality");
   q.add(quality, "tier", Object.keys(TIERS)).onChange((t: Tier) => (setTier(t), restart()));

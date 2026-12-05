@@ -56,7 +56,11 @@ export function createFrame(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       clouds.uniforms.uOctaves.value = quality.cloudOctaves;
 
       renderer.setRenderTarget(skyTarget);
-      renderer.render(sky, flat);
+      if (tune.cloudsOn) renderer.render(sky, flat);
+      else {
+        renderer.setClearColor(tune.background); // the scene's own clear is covered by the sky quad, so this is safe to leave
+        renderer.clear();
+      }
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);

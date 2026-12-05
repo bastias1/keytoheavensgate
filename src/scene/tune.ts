@@ -10,6 +10,8 @@ export const tune = {
   spin: 1, // each band's spin, times its own speed
   drift: 7.5, // how fast the bands' tilt wanders round the eye
   whisper: 1, // how fast Whispers change
+  bandColor: "#ffffff", // the Bands' colour
+  inkColor: "#17191c", // the colour of the Gate Script carved into them
   glowOn: true, // a Whisper's symbols light up as they change
   glow: 6, // how bright
   glowTrail: 13, // how many symbols behind the change still glow
@@ -33,5 +35,7 @@ export const tune = {
   glintOn: false, // a band of light sweeps across it now and then, in the Whisper glow's colour
   glint: 0.2, // its brightness
   glintEvery: 4, // seconds from one glint to the next
+  cloudsOn: true, // the clouds; without them the sky is one colour
+  background: "#ffffff", // that colour
   clouds: 0.4, // cloud cover
 };
