@@ -3,8 +3,8 @@ import { SWEEP, lineAt } from "./lines";
 import { quality } from "./quality";
 import { tune } from "./tune";
 
-// Each band's outer face carries Whispers too, carved into the white and filled with near-black ink; its own phrase is one of the lines.
-export const PHRASES = [
+// Each band's outer face carries Whispers too, carved into the band and filled with ink; its own phrase is one of the lines.
+const PHRASES = [
   "the wheels were full of eyes round about",
   "a wheel within a wheel",
   "whither the spirit was to go they went",
@@ -179,7 +179,7 @@ function band(text: string, radius: number, width: number, lines: string[], reve
     rim.position.y = y;
     g.add(rim);
   }
-  return { group: g, whispers: [inner, outer], glowing: [face, whispers], plain };
+  return { group: g, whispers: [inner, outer], glowing: [face, whispers], face, plain };
 }
 
 /** `lost`: carry the Lost Page's lines instead of the Front Page's. */
@@ -192,12 +192,13 @@ export function createBands(lost: boolean) {
     const pivot = new THREE.Group(); // holds the tilt and drifts it
     pivot.rotation.set(...tilt);
     const text = inner ? (nth + 3) % phrases.length : nth; // the inner bands carry other lines than the outer ones beside them
-    const { group: ring, whispers: w, glowing, plain } = band(phrases[text], radius, width, whispers[text], lost);
+    const { group: ring, whispers: w, glowing, face, plain } = band(phrases[text], radius, width, whispers[text], lost);
     pivot.add(ring);
     group.add(pivot);
-    return { pivot, ring, w, glowing, plain, speed, tilt, inner, nth };
+    return { pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth };
   };
   const spinners = [...BANDS.map(make(false)), ...INNER.map(make(true))];
+  const inkTone = new THREE.Color(), bandTone = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
   return {
     group,
     /** `dt` is zero under reduced motion, which freezes the bands and the Whispers. */
@@ -205,14 +206,18 @@ export function createBands(lost: boolean) {
       spinT += dt * tune.spin;
       driftT += dt * tune.drift;
       whisperT += dt * tune.whisper;
-      spinners.forEach(({ pivot, ring, w, glowing, plain, speed, tilt, inner, nth }, i) => {
+      // The bump map is the drawn face, so its height follows brightness: when the ink is lighter than the band, flip it
+      // so the symbols stay carved in rather than standing out.
+      const carve = inkTone.set(tune.inkColor).getHSL(hsl).l > bandTone.set(tune.bandColor).getHSL(hsl).l ? -3 : 3;
+      spinners.forEach(({ pivot, ring, w, glowing, face, plain, speed, tilt, inner, nth }, i) => {
         pivot.visible = inner ? tune.innerOn && nth < Math.round(tune.innerBands) : nth < Math.round(tune.bands);
         if (!pivot.visible) return;
         const size = inner ? tune.innerSize / INNER_SIZE : tune.bandSize;
         ring.scale.set(size, inner ? tune.innerWidth / INNER_WIDTH : tune.bandWidth, size);
         ring.rotation.y = spinT * speed;
         for (const m of glowing) m.emissiveIntensity = tune.glowOn ? tune.glow : 0;
-        plain.color.set(tune.bandColor);
+        plain.color.copy(bandTone);
+        face.bumpScale = carve;
         pivot.rotation.x = tilt[0] + Math.sin(driftT * 0.05 + tilt[1]) * 0.35;
         pivot.rotation.z = tilt[2] + driftT * speed * 0.15;
         w[0].update(whisperT + i * 1.7, dt > 0);

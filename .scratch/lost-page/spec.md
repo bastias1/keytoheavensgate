@@ -22,7 +22,7 @@ Solid letters where the Eye would be: **NOT FOUND** by default (the user's tuned
 - The letters cast and receive soft shadows. It turns a little toward the cursor (as the old Eye's lids did), drifts after 3 s idle, and rocks slowly back and forth as if puzzled. Under reduced motion it only follows the cursor.
 - Shine: a glossy, clear-lacquered metal that mirrors the sky, and a glint: a soft diagonal band of light, in the Whisper glow's colour, sweeping across it every few seconds (it stops under reduced motion).
 - `?tune`: text, size, depth, bevel, colour, metal, roughness, lacquer, glint (toggle, strength, how often).
-- The Halo stays behind it, as on the Front Page.
+- The Halo stays behind it, as on the Front Page (off by default since 2026-12-05).
 
 ## Bands
 
@@ -43,5 +43,5 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 ## Open
 
 - The Lost Page has no inner Bands (the user's tuned look); `startScene` turns them off there, since the Front Page keeps them and both pages share `tune`.
-- In white the letters are pale against the Halo (their flat faces mirror one bright patch of sky); a colour helps if that matters.
+- The letters are near-black by default since 2026-12-05, so they read on the white sky.
 - The Band lines still need the user's approval.

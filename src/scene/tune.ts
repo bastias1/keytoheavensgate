@@ -40,4 +40,5 @@ export const tune = {
   cloudsOn: false, // the clouds; without them the sky is one colour
   background: "#ffffff", // that colour
   clouds: 0.6232, // cloud cover
+  shadowsOn: true, // the sun's shadows between the Eye and the Bands (a second render of the scene each frame)
 };

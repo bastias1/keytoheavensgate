@@ -32,7 +32,7 @@ function mask(span: number, px: number, y: number, path: string, stroke = 0) {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Paints the Pupil, a star sampled from `tPupil`, onto a material in `uPupilColor`. */
+/** Paints the Pupil, a star sampled from `tPupil`, onto a material in `uPupilColor`. The material needs an `alphaMap` (its UVs place the star). */
 function paint<T extends THREE.Material>(m: T, uniforms: object) {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -73,7 +73,7 @@ export function createEye() {
     uPupilColor: { value: new THREE.Color() },
   };
   const alphaMap = mask(SPAN, 1024, 0, ALMOND, 10);
-  // With MSAA, alpha to coverage smooths the almond's and the Pupil's edges; without it, a hard cut.
+  // With MSAA, alpha to coverage smooths the almond's edge; without it, a hard cut.
   const edge = quality.msaa > 0 ? { alphaToCoverage: true } : { alphaTest: 0.5 };
   const material = paint(new THREE.MeshStandardMaterial({ alphaMap, ...edge, roughness: 0.9, shadowSide: THREE.DoubleSide }), uniforms);
   const almond = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), material);
@@ -101,7 +101,7 @@ export function createEye() {
     halo,
     /** `look` is where the Eye looks, -1..1 on each axis; `dt` is zero under reduced motion, which stops the blinking. */
     update(look: THREE.Vector2, dt: number, time: number) {
-      // The Pupil slides toward `look`, kept within an ellipse so it stays inside the almond (up to travel 1).
+      // The Pupil slides toward `look`, kept within an ellipse so it stays inside the almond (up to travel 1 and size 1).
       const l = look.lengthSq() > 1 ? look.clone().normalize() : look;
       const at = uniforms.uPupilAt.value;
       at.set(0.5 + (l.x * TRAVEL.x * tune.pupilTravel) / SPAN, 0.5 + (-STAR_Y + l.y * TRAVEL.y * tune.pupilTravel) / SPAN);

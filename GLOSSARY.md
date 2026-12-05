@@ -26,7 +26,7 @@ The four-pointed star on the Eye, drawn like the one in the Heavensgate symbol; 
 _Avoid_: Iris, sparkle, star
 
 **Query**:
-The solid letters at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: "404".
+The solid letters at the Ophanim's centre on the Lost Page, where the Eye sits on the Front Page: "NOT FOUND" by default.
 _Avoid_: Question mark icon, symbol
 
 **Halo**:

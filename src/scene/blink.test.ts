@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BLINK, createBlink, shut } from "./blink.ts";
 
-test("a blink shuts the lids fully, then opens them again", () => {
+test("a blink shuts the Eye fully, then opens it again", () => {
   assert.equal(shut(0), 0);
   assert.equal(Math.max(...Array.from({ length: 101 }, (_, i) => shut((i / 100) * BLINK))), 1);
   assert.equal(shut(BLINK), 0);
   assert.equal(shut(BLINK + 1), 0);
 });
 
-/** Steps a blinker through `seconds` at 100 fps, returning the times its lids start to close. */
+/** Steps a blinker through `seconds` at 100 fps, returning the times the Eye starts to close. */
 function starts(random: () => number, rate: number, seconds: number) {
   const blink = createBlink(random);
   const out: number[] = [];

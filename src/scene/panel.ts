@@ -55,6 +55,7 @@ export async function openPanel(lost: boolean, restart: () => void) {
   sky.add(tune, "cloudsOn").name("clouds");
   sky.addColor(tune, "background").name("background");
   sky.add(tune, "clouds", 0.4, 1.6).name("cloud cover");
+  sky.add(tune, "shadowsOn").name("shadows");
   // The device's budget (quality.ts). Pixel density, octaves and sky scale act at once; the rest rebuild the scene on release.
   const q = gui.addFolder("quality");
   q.add(quality, "tier", Object.keys(TIERS)).onChange((t: Tier) => (setTier(t), restart()));

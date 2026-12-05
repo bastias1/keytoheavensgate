@@ -11,6 +11,7 @@ import { tune } from "./tune";
 const FOV = 40;
 const EXTENT = 5.6; // half the ophanim's size with the outer band, kept on screen at any aspect
 const IDLE_MS = 3000;
+const FRAME_MS = 12; // the shortest gap between drawn frames: about 80 fps at most, so 120 and 144 Hz screens draw half as often
 
 /**
  * Starts the scene on `canvas`, once Gate Script has loaded (the carvings are drawn with it): the Front Page's, or with
@@ -87,7 +88,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   let time = 0, last = performance.now(), raf = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    if (document.hidden) return;
+    if (document.hidden || now - last < FRAME_MS) return;
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // the first frame's timestamp can predate `last`
     last = now;
     if (!still.matches) time += dt;
@@ -100,13 +101,14 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
       ? new THREE.Vector2(Math.sin(now * 0.0003) * 0.6, Math.sin(now * 0.00023 + 1) * 0.35)
       : pointer;
     look.lerp(want, 1 - Math.exp(-dt / 0.18));
-    // The almond turns a little toward the cursor too, as the lids used to, while the Pupil slides further.
-    eye.group.rotation.set(-look.y * 0.12 * tune.eyeTurn, look.x * 0.18 * tune.eyeTurn, 0);
+    // The almond (by `eyeTurn`) and the Query turn a little toward the cursor, while the Pupil slides further.
+    const turnX = -look.y * 0.12, turnY = look.x * 0.18;
+    eye.group.rotation.set(turnX * tune.eyeTurn, turnY * tune.eyeTurn, 0);
     eye.update(look, still.matches ? 0 : dt, time);
+    sun.castShadow = tune.shadowsOn;
     if (query) {
-      // The Query turns a little toward the cursor.
-      query.group.rotation.x = -look.y * 0.12;
-      query.group.rotation.y = look.x * 0.18;
+      query.group.rotation.x = turnX;
+      query.group.rotation.y = turnY;
       query.update(still.matches ? 0 : dt, time, still.matches);
     }
     bands.update(still.matches ? 0 : dt);

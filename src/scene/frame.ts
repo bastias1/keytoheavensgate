@@ -55,11 +55,12 @@ export function createFrame(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       clouds.uniforms.uDensity.value = tune.clouds;
       clouds.uniforms.uOctaves.value = quality.cloudOctaves;
 
-      renderer.setRenderTarget(skyTarget);
-      if (tune.cloudsOn) renderer.render(sky, flat);
-      else {
-        renderer.setClearColor(tune.background); // the scene's own clear is covered by the sky quad, so this is safe to leave
-        renderer.clear();
+      // Without clouds the sky is the scene's own clear colour: no sky target to draw, and no quad to lay it in.
+      renderer.setClearColor(tune.background);
+      background.visible = tune.cloudsOn;
+      if (tune.cloudsOn) {
+        renderer.setRenderTarget(skyTarget);
+        renderer.render(sky, flat);
       }
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
