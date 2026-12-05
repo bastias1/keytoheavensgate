@@ -30,7 +30,7 @@ export const tune = {
   querySize: 1, // its letters' size (about an em)
   queryDepth: 0.4, // how deep they are
   queryBevel: 0.06, // how far their edges round off; 0 leaves them sharp
-  queryColor: "#ffffff", // its colour
+  queryColor: "#17191c", // its colour (the Eye's, so it reads on the white sky)
   queryMetal: 0.504, // how metallic it is (it mirrors the sky)
   queryRough: 0, // how rough: lower is glossier
   queryCoat: 1, // a clear lacquer over it, for a second, sharper highlight
