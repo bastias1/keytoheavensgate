@@ -1,3 +1,5 @@
+import { WAY_DEFAULTS, type WayKind, type WayPolarity } from "./way";
+
 /** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-05). The dev-only panel (`?tune`) edits them; production never does. */
 export const tune = {
   bands: 2, // how many outer bands show
@@ -23,10 +25,13 @@ export const tune = {
   echoEase: 3, // how slowly the swing starts and ends: 1 even, higher eases more
   echoWave: 0.08, // how far it rocks while level (radians)
   echoReturn: 0.2, // seconds after the Menu is left before it goes back
-  way: "A", // the way through a chosen Strip plays (a prototype, with `?menu`): A through the gate, B the Eye shuts, D the word takes over
-  wayA: 2.4, // seconds each way takes, one way; it rewinds as long
-  wayB: 1.6,
-  wayD: 2.4,
+  way: "H" as WayKind, // the chosen way through: H (torn-tape slash); other ways stay available in dev (`?tune`)
+  wayDuration: WAY_DEFAULTS.H, // 1.15 s one way; updates to the preset default on way switch in `?tune`
+  wayPolarity: "dark" as WayPolarity, // terminal finish ("dark" #000 chosen; "light" #fff available in `?tune`)
+  wayStrength: 1, // optical/motion intensity multiplier for tuning shader & camera ways live
+  wayA: WAY_DEFAULTS.A, // legacy per-way durations kept in sync for A, B, D
+  wayB: WAY_DEFAULTS.B,
+  wayD: WAY_DEFAULTS.D,
   goAfter: false, // the way leaves for the Strip's page instead of rewinding
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness

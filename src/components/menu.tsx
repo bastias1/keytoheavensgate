@@ -1,10 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { WORDS, point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { tune } from "@/scene/tune";
-import { ramp, way, wayNow } from "@/scene/way";
+import {
+  HOLD,
+  STAGGER_OFFSETS,
+  easeInOut,
+  easeOut,
+  onWayChange,
+  resetWay,
+  span,
+  startWay,
+  way,
+  wayEndColor,
+  wayNow,
+} from "@/scene/way";
 import { stillGate } from "./reveal";
 
 // One per word, in order. `pad` varies the Strips' lengths, `tilt` is in degrees.
@@ -56,17 +68,43 @@ function Word({ word, on }: { word: string; on: boolean }) {
   });
 }
 
-type StripProps = (typeof STRIPS)[number] & { seed: number; chosen: string; p: number; choose(): void };
+type StripProps = (typeof STRIPS)[number] & {
+  seed: number;
+  unChosenIndex: number;
+  chosen: string;
+  p: number;
+  reduce: boolean;
+  choose(): void;
+};
 
-function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
+function Strip({ word, href, tilt, pad, seed, unChosenIndex, chosen, p, reduce, choose }: StripProps) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const clipPath = useMemo(() => torn(seed), [seed]);
   const on = hover || focus || chosen === word;
-  // The way through: the chosen Strip snaps forward and the others peel off the edge, one after another.
-  const snap = chosen === word ? ramp(p, 0, 0.12) : 0, peel = chosen && chosen !== word ? ramp(p, 0.04 * seed, 0.35 + 0.04 * seed) : 0;
-  const transform = chosen
-    ? `translateX(calc(${8 + 16 * snap}px - ${peel} * (100% + 3rem))) rotate(${tilt * (1 - snap) - 10 * peel}deg) scale(${1 + 0.15 * snap})`
-    : `translateX(${on ? 8 : 0}px) rotate(${tilt}deg)`;
+
+  // The way through: chosen Strip snaps & clears (or recoils into H's slash); unchosen Strips peel off-left with non-uniform stagger.
+  let transform: string;
+  let opacity: number | undefined;
+  if (!chosen) {
+    transform = `translate3d(${on && !reduce ? 8 : 0}px, 0, 0) rotate(${tilt}deg)`;
+  } else if (chosen === word) {
+    if (way.kind === "H") {
+      const recoil = easeOut(p, 0, 0.08);
+      const launch = easeOut(p, 0.08, 0.14);
+      transform = `translate3d(${8 * (1 - recoil) + 16 * launch}px, 0, 0) rotate(${tilt}deg) scale(${1 - 0.03 * recoil})`;
+      opacity = 1 - launch;
+    } else {
+      const snap = easeOut(p, 0, 0.14);
+      const leave = easeInOut(p, 0.28, 0.56);
+      transform = `translate3d(calc(${8 + 16 * snap}px - ${leave} * (100% + 5rem)), 0, 0) rotate(${tilt * (1 - snap) - 8 * leave}deg) scale(${1 + 0.12 * snap - 0.15 * leave})`;
+      opacity = 1 - easeOut(p, 0.46, 0.56);
+    }
+  } else {
+    const delay = STAGGER_OFFSETS[unChosenIndex] ?? 0.12;
+    const peel = easeInOut(p, delay, delay + 0.32);
+    transform = `translate3d(calc(${peel} * (-100% - 3rem)), 0, 0) rotate(${tilt - 10 * peel}deg)`;
+  }
 
   // Its Band levels out while it is pointed at.
   useEffect(() => {
@@ -80,18 +118,22 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
       href={href}
       aria-label={word}
       onClick={(e) => {
-        // shortcut: the way through is a prototype, played only with `?menu`; built for real in #15. Otherwise, and under
-        // reduced motion, the Strip goes straight to its page.
-        if (!new URLSearchParams(location.search).has("menu") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        // Prototype gate: plays behind `?menu` or `?tune`; under reduced motion or in production, goes straight to its page.
+        const q = new URLSearchParams(location.search);
+        if ((!q.has("menu") && !q.has("tune")) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         e.preventDefault();
         choose();
       }}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHover(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setHover(false);
+      }}
       onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))} // keyboard focus only: a click's focus would outlast the hover
       onBlur={() => setFocus(false)}
-      className={`relative origin-left bg-black py-1.5 pl-5 text-xl font-semibold tracking-[0.14em] text-white uppercase outline-none ${chosen ? "" : "transition-transform duration-150 ease-out motion-reduce:transition-none"}`}
-      style={{ clipPath: torn(seed), paddingRight: `${pad}rem`, transform }}
+      className={`relative origin-left bg-black py-1.5 pl-5 text-xl font-semibold tracking-[0.14em] text-white uppercase outline-none ${chosen ? "" : "transition-[transform,scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"}`}
+      style={{ clipPath, paddingRight: `${pad}rem`, transform, opacity }}
     >
       <span aria-hidden>
         <Word key={String(on)} word={word} on={on} />
@@ -99,7 +141,7 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
       <svg
         aria-hidden
         viewBox="-29 -51.1 58 88"
-        className={`absolute top-1/2 right-4 h-4 -translate-y-1/2 fill-current transition duration-150 motion-reduce:transition-none ${on ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+        className={`absolute top-1/2 right-4 h-4 -translate-y-1/2 fill-current transition-[transform,opacity] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100 motion-reduce:transition-none ${on ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <path d={STAR} />
       </svg>
@@ -107,48 +149,154 @@ function Strip({ word, href, tilt, pad, seed, chosen, p, choose }: StripProps) {
   );
 }
 
+/** Candidate H: interlocking ragged black tape bands carrying the chosen Menu word, finishing on #000 (dark) or ripping open to #fff (light). */
+function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; nativeTilt: number; p: number }) {
+  const clips = useMemo(
+    () => ({
+      center: torn(seed + 5),
+      upper: torn(seed + 11),
+      lower: torn(seed + 23),
+    }),
+    [seed],
+  );
+
+  const tilt = Math.max(-3.5, Math.min(3.5, nativeTilt * tune.wayStrength));
+  const dark = way.polarity === "dark";
+  const slash = easeOut(p, 0.08, 0.38);
+  const upper = easeOut(p, 0.18, 0.5);
+  const lower = easeOut(p, 0.24, 0.56);
+  const rip = dark ? 0 : easeInOut(p, 0.68, 0.97);
+  const backingOpacity = dark ? 0 : easeOut(p, 0.56, 0.66);
+  const centralOpacity = dark ? 1 : 1 - easeOut(p, 0.76, 0.96);
+  const wordFade = dark ? easeOut(p, 0.82, 0.96) : 0;
+
+  // Drive letters from Gate Script -> readable over 0.14..0.44; in dark polarity flicker back to Gate Script over 0.74..0.88.
+  const revealMs = 360;
+  const gateMs = dark && p >= 0.74 ? (1 - span(p, 0.74, 0.88)) * revealMs : span(p, 0.14, 0.44) * revealMs;
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
+      {!dark && <div className="absolute inset-0 bg-white" style={{ opacity: backingOpacity }} />}
+      <div
+        className="absolute -top-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black"
+        style={{
+          clipPath: clips.upper,
+          transform: `translate3d(${(1 - upper) * 115}%, ${-rip * 120}%, 0) rotate(-2.1deg)`,
+        }}
+      />
+      <div
+        className="absolute -bottom-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black"
+        style={{
+          clipPath: clips.lower,
+          transform: `translate3d(${(lower - 1) * 115}%, ${rip * 120}%, 0) rotate(1.8deg)`,
+        }}
+      />
+      <div
+        className="absolute top-[30vh] -left-[17.5vw] flex h-[40vh] w-[135vw] items-center justify-center bg-black text-white"
+        style={{
+          clipPath: clips.center,
+          opacity: centralOpacity,
+          transform: `translate3d(${(slash - 1) * 115}%, 0, 0) rotate(${tilt}deg) scaleY(${1 - 0.94 * rip})`,
+        }}
+      >
+        <span
+          className="inline-flex items-center gap-5 sm:gap-7"
+          style={{
+            opacity: 1 - wordFade,
+            transform: `scale(${1 - 0.04 * wordFade})`,
+          }}
+        >
+          <span className="text-5xl font-semibold tracking-[0.16em] uppercase sm:text-7xl">
+            {[...word].map((c, i) => {
+              const gate = stillGate(gateMs, i, word.length, revealMs);
+              return (
+                <span key={i} className="inline-grid justify-items-center">
+                  <span className={`font-gate [grid-area:1/1] ${gate ? "" : "invisible"}`}>{c}</span>
+                  <span className={`[grid-area:1/1] ${gate ? "invisible" : ""}`}>{c}</span>
+                </span>
+              );
+            })}
+          </span>
+          <svg aria-hidden viewBox="-29 -51.1 58 88" className="h-9 shrink-0 fill-current sm:h-12">
+            <path d={STAR} />
+          </svg>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /** The Menu: the column of Strips under the title, real links, read by their names. Desktop only: hidden on narrow and touch screens. */
 export function Menu() {
-  const [chosen, setChosen] = useState(""); // the Strip whose way through plays
+  const [run, setRun] = useState(() => ({ word: way.word, start: way.start })); // the Strip whose way through plays
   const [p, setP] = useState(0); // how far through it is
+  const [reduce, setReduce] = useState(false);
+  const chosen = run.word;
+
+  useEffect(() => {
+    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Stay synced with both Strip clicks and `?tune`'s "play preview" button.
+  useEffect(() => {
+    const sync = () => {
+      setRun({ word: way.word, start: way.start });
+      if (!way.word) setP(0);
+    };
+    return onWayChange(sync);
+  }, []);
 
   /** Plays the way through to `href`, the `?tune` panel's way. */
   const choose = (word: string, href: string) => {
-    if (way.word) return;
-    const d = { A: tune.wayA, B: tune.wayB, D: tune.wayD }[tune.way] ?? tune.wayA;
-    Object.assign(way, { word, href, kind: tune.way, d, start: Infinity, go: tune.goAfter }); // started by the effect below
-    setChosen(word);
+    startWay({
+      word,
+      href,
+      kind: tune.way,
+      polarity: tune.wayPolarity,
+      d: tune.wayDuration,
+      go: tune.goAfter,
+    });
   };
 
   useEffect(() => {
-    if (!chosen) return;
-    way.start = performance.now();
+    if (!run.word) return;
     let id = 0;
     const tick = () => {
-      const t = (performance.now() - way.start) / 1000, now = wayNow();
-      setP(now);
-      if (way.go && t >= way.d) return location.assign(way.href); // through: it stays so while the page goes
-      if (now > 0 || t < way.d) id = requestAnimationFrame(tick);
-      else {
-        way.word = ""; // rewound: back on the page
-        setChosen("");
+      const elapsed = (performance.now() - way.start) / 1000;
+      setP(wayNow());
+      if (way.go && elapsed >= way.d) {
+        location.assign(way.href); // through: it stays so while the page goes
+        return;
       }
+      if (!way.go && elapsed >= 2 * way.d + HOLD) {
+        resetWay(); // rewound: back on the page
+        return;
+      }
+      id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [chosen]);
+  }, [run.word, run.start]);
 
   // Back from a page it went to, the browser may restore this one still through: start it on the page again.
   useEffect(() => {
     const back = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
-      way.word = "";
-      setChosen("");
+      resetWay();
       setP(0);
     };
     addEventListener("pageshow", back);
     return () => removeEventListener("pageshow", back);
   }, []);
+
+  const chosenIndex = chosen ? STRIPS.findIndex((s) => s.word === chosen) : -1;
+  const slashIndex = chosenIndex >= 0 ? chosenIndex : 0;
+  const curtainColor = wayEndColor(way.kind, way.polarity);
+  const curtainOpacity = way.kind === "B" ? easeInOut(p, 0.78, 0.98) : easeOut(p, 0.92, 1);
 
   return (
     <>
@@ -156,16 +304,32 @@ export function Menu() {
         aria-label="Menu"
         className={`fixed top-36 left-8 z-10 flex flex-col items-start gap-2.5 max-md:hidden pointer-coarse:hidden ${chosen ? "pointer-events-none" : ""}`}
       >
-        {STRIPS.map((s, i) => (
-          <Strip key={s.word} {...s} seed={i + 1} chosen={chosen} p={p} choose={() => choose(s.word, s.href)} />
-        ))}
+        {STRIPS.map((s, i) => {
+          const unChosenIndex = chosenIndex >= 0 && i > chosenIndex ? i - 1 : i;
+          return (
+            <Strip
+              key={s.word}
+              {...s}
+              seed={i + 1}
+              unChosenIndex={unChosenIndex}
+              chosen={chosen}
+              p={p}
+              reduce={reduce}
+              choose={() => choose(s.word, s.href)}
+            />
+          );
+        })}
       </nav>
-      {/* The way's end: white, or black when the Eye shuts. */}
+      {/* Candidate H: full-screen torn-tape graphic slash takeover. */}
+      {chosen && way.kind === "H" && (
+        <TornSlash word={chosen} seed={slashIndex + 1} nativeTilt={STRIPS[slashIndex].tilt} p={p} />
+      )}
+      {/* Terminal curtain handoff: latches cleanly at the end without washing out linear-HDR shader ways. */}
       {chosen && (
         <div
           aria-hidden
           className="pointer-events-none fixed inset-0 z-20"
-          style={{ background: way.kind === "B" ? "#000" : "#fff", opacity: ramp(p, 0.85, 1) }}
+          style={{ background: curtainColor, opacity: curtainOpacity }}
         />
       )}
     </>

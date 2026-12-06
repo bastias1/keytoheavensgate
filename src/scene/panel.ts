@@ -1,5 +1,7 @@
+import { WORDS, echo } from "./echo";
 import { TIERS, type Tier, quality, setTier } from "./quality";
 import { tune } from "./tune";
+import { WAY_DEFAULTS, WAY_OPTIONS, type WayKind, type WayPolarity, resetWay, startWay, way } from "./way";
 
 /**
  * Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds.
@@ -8,7 +10,7 @@ import { tune } from "./tune";
 export async function openPanel(lost: boolean, restart: () => void) {
   if (process.env.NODE_ENV === "production" || !location.search.includes("tune")) return null;
   const { default: GUI } = await import("lil-gui");
-  const gui = new GUI({ title: "tune" });
+  const gui = new GUI({ title: "tune", width: 275 });
   const bands = gui.addFolder("bands");
   bands.add(tune, "bands", 1, 5, 1).name("outer count");
   bands.add(tune, "bandSize", 0.4, 1.3).name("outer size");
@@ -34,10 +36,44 @@ export async function openPanel(lost: boolean, restart: () => void) {
   bands.add(tune, "echoWave", 0, 0.4).name("echo wave");
   bands.add(tune, "echoReturn", 0, 4).name("echo return (s)");
   const through = gui.addFolder("way through");
-  through.add(tune, "way", ["A", "B", "D"]).name("way");
-  through.add(tune, "wayA", 0.5, 6).name("A: through the gate (s)");
-  through.add(tune, "wayB", 0.5, 6).name("B: the Eye shuts (s)");
-  through.add(tune, "wayD", 0.5, 6).name("D: the word takes over (s)");
+  const durationCtrl = through.add(tune, "wayDuration", 0.4, 6, 0.05).name("duration (s)");
+  through
+    .add(tune, "way", WAY_OPTIONS)
+    .name("way")
+    .onChange((k: WayKind) => {
+      tune.wayDuration = WAY_DEFAULTS[k];
+      durationCtrl.updateDisplay();
+    });
+  // Move `way` above `duration (s)` so the preset selector sits first in the folder.
+  const wayCtrl = through.controllers[through.controllers.length - 1];
+  through.$children.prepend(wayCtrl.domElement);
+  through
+    .add(tune, "wayPolarity", ["light", "dark"])
+    .name("polarity (E/H/J/K)")
+    .onChange((v: WayPolarity) => {
+      way.polarity = v;
+    });
+  through.add(tune, "wayStrength", 0.25, 2.5, 0.05).name("intensity");
+  through
+    .add(
+      {
+        preview: () => {
+          resetWay();
+          const word = echo.word || WORDS[0];
+          const href = word === "VIDEOS" ? "https://videos.keytoheavensgate.me" : `/${word.toLowerCase()}`;
+          startWay({
+            word,
+            href,
+            kind: tune.way,
+            polarity: tune.wayPolarity,
+            d: tune.wayDuration,
+            go: false,
+          });
+        },
+      },
+      "preview",
+    )
+    .name("play preview");
   through.add(tune, "goAfter").name("go after");
   const eye = gui.addFolder("eye");
   eye.add(tune, "haloOn").name("halo");

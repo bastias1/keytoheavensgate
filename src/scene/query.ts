@@ -3,6 +3,7 @@ import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import { SWEEP, lineAt } from "./lines";
 import { tune } from "./tune";
+import { bellEase, easeInOut, easeOut, flareD, span, way, wayNow } from "./way";
 
 const CROSS = 0.9; // seconds a glint takes to cross
 const REACH = 4; // the glint runs from this far left of the centre to this far right, in world units
@@ -31,15 +32,20 @@ uniform vec3 uGlintColor;`)
   return m;
 }
 
-type Letter = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>; read: THREE.BufferGeometry; gate: THREE.BufferGeometry; i: number };
+type Letter = {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+  read: THREE.BufferGeometry;
+  gate: THREE.BufferGeometry;
+  i: number;
+  baseX: number;
+};
 
 /**
- * The Lost Page's Query: `tune.queryText` as solid letters, extruded with bevelled edges, glossy, a glint sweeping
- * across now and then. Like a Whisper, the word comes in as Gate Script, turns readable letter by letter, holds, turns
- * back to Gate Script and so on (`lineAt`), the letters glowing as they change. The fonts are the title's
- * (Instrument Sans) and Gate Script, built in the brand folder by `scripts/build-query-font.mjs`. Shows once they have loaded.
+ * The Lost Page's Query: `tune.queryText` as solid letters, extruded with bevelled edges, glossy.
+ * `dev`: enables the glint shader hook and prototype ways (`glintOn` is false in the chosen settings).
  */
-export function createQuery() {
+export function createQuery(dev = false) {
+  const isDev = process.env.NODE_ENV !== "production" && dev;
   const group = new THREE.Group(); // turns toward the cursor, set by the scene
   const word = new THREE.Group(); // the letters, centred in `group`
   group.add(word);
@@ -49,6 +55,7 @@ export function createQuery() {
   Promise.all(["/fonts/query-font.json", "/fonts/query-gate.json"].map((f) => loader.loadAsync(f))).then((f) => (fonts = f));
   let letters: Letter[] = [];
   let built = "", clock = 0;
+  const glowTone = new THREE.Color();
 
   /** Lays `text` out in the readable font, each letter also shaped in Gate Script, centred where the readable one stands. */
   const build = ([sans, gate]: Font[], text: string) => {
@@ -82,11 +89,18 @@ export function createQuery() {
         g.translate(advance / 2 - (g.boundingBox!.min.x + g.boundingBox!.max.x) / 2, 0, 0);
         read.computeBoundingBox();
         box.union(read.boundingBox!.clone().translate(new THREE.Vector3(x, 0, 0)));
-        const mesh = new THREE.Mesh(g, glinting(new THREE.MeshPhysicalMaterial(), glint));
-        mesh.castShadow = mesh.receiveShadow = true;
+        const baseMat = new THREE.MeshPhysicalMaterial({
+          color: tune.queryColor,
+          metalness: tune.queryMetal,
+          roughness: tune.queryRough,
+          clearcoat: tune.queryCoat,
+          emissive: tune.glowColor,
+        });
+        const mesh = new THREE.Mesh(g, isDev ? glinting(baseMat, glint) : baseMat);
+        if (isDev) mesh.castShadow = mesh.receiveShadow = true;
         mesh.position.x = x;
         word.add(mesh);
-        letters.push({ mesh, read, gate: g, i });
+        letters.push({ mesh, read, gate: g, i, baseX: x });
       }
       x += advance;
     });
@@ -97,31 +111,91 @@ export function createQuery() {
     group,
     /**
      * `dt` is zero and `still` true under reduced motion: the word then stays readable and nothing glints.
-     * Rocks slowly, as if puzzled. Rebuilt only when a slider moves.
+     * Rocks slowly, as if puzzled. Rebuilt only when a slider moves in dev.
      */
     update(dt: number, time: number, still: boolean) {
-      group.rotation.z = Math.sin(time * 0.7) * 0.12;
-      const t = time % Math.max(tune.glintEvery, CROSS); // seconds into this glint's period; it crosses at the start
-      glint.uGlint.value = t < CROSS ? -REACH + (2 * REACH * t) / CROSS : -REACH;
-      glint.uGlintColor.value.set(tune.glowColor).multiplyScalar(tune.glintOn ? tune.glint : 0);
+      if (!isDev) {
+        if (fonts && !built) {
+          built = tune.queryText;
+          build(fonts, tune.queryText);
+        }
+        group.rotation.z = Math.sin(time * 0.7) * 0.12;
+        clock += dt * tune.whisper;
+        const L = tune.queryText.length;
+        const { readable, since } = still || !L ? { readable: [0, L], since: -1 } : lineAt([tune.queryText], clock, true);
+        const n = since >= 0 ? Math.floor(since / SWEEP) - 1 : -1;
+        const trail = Math.round(tune.glowTrail);
+        for (const { mesh, read, gate, i } of letters) {
+          mesh.geometry = i >= readable[0] && i < readable[1] ? read : gate;
+          mesh.material.emissiveIntensity = tune.glowOn && i <= n && n - i < trail ? tune.glow * (1 - (n - i) / trail) : 0;
+        }
+        return;
+      }
+
+      // Dev (`?tune` / `?menu`) path: glint shader, live geometry rebuilds, and prototype ways.
+      const p = still ? 0 : wayNow();
+      const k = way.kind;
+      const s = tune.wayStrength;
+      const level =
+        p === 0 ? 1
+        : k === "E" ? 1 - easeOut(p, 0, 0.28)
+        : k === "F" ? 1 - bellEase(p, 0, 0.48, 3.5)
+        : k === "G" ? 1 - easeOut(p, 0, 0.3)
+        : k === "B" ? 1 - easeOut(p, 0.45, 0.75)
+        : 1;
+      group.rotation.z = Math.sin(time * 0.7) * 0.12 * level;
+
+      if (k === "K" && p > 0) {
+        glint.uGlint.value = THREE.MathUtils.lerp(-REACH * 0.6, REACH * 0.2, easeOut(p, 0.02, 0.26));
+        glint.uGlintColor.value.set(tune.glowColor).multiplyScalar(4 * s * span(p, 0, 0.04));
+      } else {
+        const t = time % Math.max(tune.glintEvery, CROSS);
+        glint.uGlint.value = t < CROSS ? -REACH + (2 * REACH * t) / CROSS : -REACH;
+        glint.uGlintColor.value.set(tune.glowColor).multiplyScalar(tune.glintOn ? tune.glint : 0);
+      }
+
       const key = [tune.queryText, tune.querySize, tune.queryDepth, tune.queryBevel].join();
       if (fonts && key !== built) {
         built = key;
         build(fonts, tune.queryText);
       }
-      clock += dt * tune.whisper;      const L = tune.queryText.length;
+
+      const sy = k === "B" && p > 0 ? Math.max(0.03, 1 - 0.97 * easeOut(p, 0.62, 0.85)) : 1;
+      word.scale.set(1, sy, 1);
+
+      const partAG = (k === "A" || k === "G") && p > 0 ? easeInOut(p, 0.55, 0.88) : 0;
+      const litD = k === "D" && p > 0 ? flareD(p) : 0;
+      const detentF = k === "F" && p > 0 ? Math.sin(Math.PI * span(p, 0.48, 0.64)) : 0;
+      const partF = k === "F" && p > 0 ? easeInOut(p, 0.64, 0.98) : 0;
+      const streakI = k === "I" && p > 0 ? easeOut(p, 0, 0.5) : 0;
+
+      clock += dt * tune.whisper;
+      const L = tune.queryText.length;
       const { readable, since } = still || !L ? { readable: [0, L], since: -1 } : lineAt([tune.queryText], clock, true);
-      const n = since >= 0 ? Math.floor(since / SWEEP) - 1 : -1; // the newest changed letter (see bands.ts)
+      const n = since >= 0 ? Math.floor(since / SWEEP) - 1 : -1;
       const trail = Math.round(tune.glowTrail);
-      for (const { mesh, read, gate, i } of letters) {
+      const center = -word.position.x;
+      const spaceIdx = tune.queryText.indexOf(" ");
+      const splitAtSpace = spaceIdx > 0 && spaceIdx < L - 1 && spaceIdx >= L * 0.25 && spaceIdx <= L * 0.75;
+
+      for (const { mesh, read, gate, i, baseX } of letters) {
         mesh.geometry = i >= readable[0] && i < readable[1] ? read : gate;
+        const dir = baseX >= center ? 1 : -1;
+        const dirF = splitAtSpace ? (i > spaceIdx ? 1 : -1) : dir;
+        mesh.position.x = baseX + dir * partAG * 3.8 * s + dirF * partF * 4.4 * s;
         const m = mesh.material;
         m.color.set(tune.queryColor);
+        if (litD > 0) m.color.lerp(glowTone.set(tune.glowColor), litD);
         m.metalness = tune.queryMetal;
         m.roughness = tune.queryRough;
         m.clearcoat = tune.queryCoat;
         m.emissive.set(tune.glowColor);
-        m.emissiveIntensity = tune.glowOn && i <= n && n - i < trail ? tune.glow * (1 - (n - i) / trail) : 0;
+        let emissive = tune.glowOn && i <= n && n - i < trail ? tune.glow * (1 - (n - i) / trail) : 0;
+        if (partAG > 0) emissive = Math.max(emissive, tune.glow * 1.4 * s * partAG);
+        if (litD > 0) emissive = Math.max(emissive, tune.glow * 1.5 * litD);
+        if (detentF > 0) emissive = Math.max(emissive, tune.glow * (1 + 2.2 * s) * detentF);
+        if (streakI > 0) emissive = Math.max(emissive, 8 * s * streakI);
+        m.emissiveIntensity = emissive;
       }
     },
   };
