@@ -1,4 +1,9 @@
-/** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-05). The dev-only panel (`?tune`) edits them; production never does. */
+import { WAY_DEFAULTS, type WayKind, type WayPolarity } from "./way";
+
+/** Whether the dev-only features run: `?tune` or `?menu` in `next dev`, never in production. */
+export const tuning = () => process.env.NODE_ENV !== "production" && /tune|menu/.test(location.search);
+
+/** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-06). The dev-only panel (`?tune`) edits them; production never does. */
 export const tune = {
   bands: 2, // how many outer bands show
   bandSize: 1, // the outer bands' radii, scaled toward the eye
@@ -16,6 +21,23 @@ export const tune = {
   glow: 6, // how bright
   glowTrail: 13, // how many symbols behind the change still glow
   glowColor: "#ffffff", // the Whisper glow's and the Halo's colour
+  echoOn: true, // the Band of the Strip pointed at levels out in the middle and its word turns readable
+  echoSpeed: 1, // how fast its word sweeps readable, 1 as a Whisper's
+  echoLevel: 0.6, // seconds it takes to swing level
+  echoBack: 0.3, // seconds it takes to swing back
+  echoEase: 3, // how slowly the swing starts and ends: 1 even, higher eases more
+  echoWave: 0.08, // how far it rocks while level (radians)
+  echoReturn: 0.2, // seconds after the Menu is left before it goes back
+  way: "H" as WayKind, // the chosen way through: H (torn-tape slash); other ways stay available in dev (`?tune`)
+  wayDuration: WAY_DEFAULTS.H, // 1.15 s one way; updates to the preset default on way switch in `?tune`
+  wayPolarity: "dark" as WayPolarity, // terminal finish ("dark" #000 chosen; "light" #fff available in `?tune`)
+  wayStrength: 1, // optical/motion intensity multiplier for tuning shader & camera ways live
+  wayA: WAY_DEFAULTS.A, // legacy per-way durations kept in sync for A, B, D
+  wayB: WAY_DEFAULTS.B,
+  wayD: WAY_DEFAULTS.D,
+  goAfter: false, // while tuning, the way leaves for the Strip's page instead of rewinding; on the page itself it always leaves
+  arrivalOn: true, // the page a way leads to opens under its black tapes, which then pull away
+  arrivalDuration: 0.7, // seconds they take
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness
   haloSize: 1, // its size

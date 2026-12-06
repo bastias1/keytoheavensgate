@@ -1,7 +1,7 @@
 // Run with `npm test` (Node runs TypeScript itself; no test package).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HOLD, SWEEP, lineAt } from "./lines.ts";
+import { HOLD, SWEEP, echoing, lineAt } from "./lines.ts";
 
 const POOL = ["abcd", "wxyz"];
 const SWEPT = 4 * SWEEP; // a whole line's change
@@ -32,4 +32,30 @@ test("Lost Page: Gate Script turns readable, then the next line comes in Gate Sc
   assert.deepEqual(at(3 * HOLD + 3 * SWEPT + 0.1).readable, [0, 4]);
   // And back round to the first line.
   assert.equal(at(4 * HOLD + 4 * SWEPT + 0.1).text, "abcd");
+});
+
+test("Echo: a Whisper sweeps into the Menu's word, restarts from what it shows, and sweeps back", () => {
+  const own = { text: "abcdefghijklm", readable: Array(13).fill(false) };
+  const echo = echoing(true);
+  const at = (word: string, t: number) => echo(own, word, t, false);
+  // Before any word, its own line.
+  assert.deepEqual(at("", 0), { line: own, swept: Infinity });
+  // The word, as many copies as fit, centred; the swept symbols turn readable.
+  at("ab", 1);
+  const half = at("ab", 1 + 3.5 * SWEEP);
+  assert.equal(half.swept, 3);
+  assert.equal(half.line.text, " abdefghijklm");
+  assert.deepEqual(half.line.readable.slice(0, 4), [true, true, true, false]);
+  assert.equal(at("ab", 2).line.text, " ab - ab - ab");
+  // A new word starts from what is shown: its first symbols swept in, the rest still the last word's.
+  at("xyz", 2);
+  assert.deepEqual(at("xyz", 2 + 4.5 * SWEEP), {
+    line: { text: "  xy- ab - ab", readable: Array(13).fill(true) },
+    swept: 4,
+  });
+  // Left, it sweeps back into its own line and its readability.
+  at("", 3);
+  assert.deepEqual(at("", 3 + 20 * SWEEP).line, own);
+  // Under reduced motion the change is at once.
+  assert.equal(echoing(false)(own, "ab", 0, true).line.text, " ab - ab - ab");
 });

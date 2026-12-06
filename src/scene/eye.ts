@@ -1,12 +1,9 @@
 ﻿import * as THREE from "three";
 import { createBlink } from "./blink";
-import { quality } from "./quality";
+import { ALMOND, STAR } from "./symbol";
 import { tune } from "./tune";
+import { easeInOut, easeOut, flareD, span, way, wayNow } from "./way";
 
-// The Heavensgate symbol's almond and star, in its own units (512 across, centred, y down), from `icon.svg`.
-// shortcut: copied by hand from the brand's icon.svg; copy them again if the symbol changes.
-const ALMOND = "M-172 0C-94.6 -92.9 94.6 -92.9 172 0C94.6 74 -94.6 74 -172 0Z"; // drawn with a 10-unit round-joined stroke, as in the symbol
-const STAR = "M0 -51.1C1.7 -22.5 8.7 -9.7 29 -7.1C8.7 -4.5 1.7 8.3 0 36.9C-1.7 8.3 -8.7 -4.5 -29 -7.1C-8.7 -9.7 -1.7 -22.5 0 -51.1Z";
 const STAR_Y = -7.1; // the star's centre in the symbol
 const SPAN = 360; // symbol units across the Eye's square plane
 const STAR_SPAN = 120; // symbol units across the star's own texture
@@ -62,64 +59,117 @@ void main() {
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
 
-/** The Eye: a flat almond in one colour, the symbol's, with the Pupil painted on it. */
-export function createEye() {
+/** The Eye: a flat almond in one colour, the symbol's, with the Pupil painted on it. `msaa`: whether what it is drawn to has MSAA. `dev` enables Halo & prototype ways. */
+export function createEye(msaa: boolean, dev = false) {
+  const isDev = process.env.NODE_ENV !== "production" && dev;
   const group = new THREE.Group();
   const star = mask(STAR_SPAN, 256, STAR_Y, STAR);
   const uniforms = {
     tPupil: { value: star },
     uPupilAt: { value: new THREE.Vector2() },
-    uPupilScale: { value: 1 },
-    uPupilColor: { value: new THREE.Color() },
+    uPupilScale: { value: SPAN / STAR_SPAN / tune.pupilSize },
+    uPupilColor: { value: new THREE.Color(tune.pupilColor) },
   };
   const alphaMap = mask(SPAN, 1024, 0, ALMOND, 10);
   // With MSAA, alpha to coverage smooths the almond's edge; without it, a hard cut.
-  const edge = quality.msaa > 0 ? { alphaToCoverage: true } : { alphaTest: 0.5 };
-  const material = paint(new THREE.MeshStandardMaterial({ alphaMap, ...edge, roughness: 0.9, shadowSide: THREE.DoubleSide }), uniforms);
+  const edge = msaa ? { alphaToCoverage: true } : { alphaTest: 0.5 };
+  const material = paint(
+    new THREE.MeshStandardMaterial({
+      color: tune.eyeColor,
+      alphaMap,
+      ...edge,
+      roughness: 0.9,
+      shadowSide: THREE.DoubleSide,
+    }),
+    uniforms,
+  );
   const almond = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), material);
   group.add(almond);
 
-  // Not in `group`: the Halo casts no shadow.
-  const haloUniforms = { uColor: { value: new THREE.Color() }, uStrength: { value: 1 }, uTime: { value: 0 } };
-  const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 8),
-    new THREE.ShaderMaterial({
-      uniforms: haloUniforms,
-      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: HALO_FRAGMENT,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  halo.position.z = -1.9; // well behind the almond, so Bands passing between them still catch its light
+  // Halo is off in the chosen settings (`haloOn: false`); only allocate its mesh and shader in dev (`?tune`).
+  let halo: THREE.Mesh | null = null;
+  let haloUniforms: { uColor: { value: THREE.Color }; uStrength: { value: number }; uTime: { value: number } } | null = null;
+  if (isDev) {
+    haloUniforms = { uColor: { value: new THREE.Color() }, uStrength: { value: 1 }, uTime: { value: 0 } };
+    halo = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 8),
+      new THREE.ShaderMaterial({
+        uniforms: haloUniforms,
+        vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: HALO_FRAGMENT,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    halo.position.z = -1.9;
+  }
 
   const blink = createBlink();
   const meet = (-15 / SPAN) * SIZE; // where the almond closes: 15 symbol units below its centre, about a quarter of its lower half
+  const glow = new THREE.Color(), to = new THREE.Vector2(), slashTo = new THREE.Vector2(0.85, 0);
   return {
     group,
     halo,
     /** `look` is where the Eye looks, -1..1 on each axis; `dt` is zero under reduced motion, which stops the blinking. */
     update(look: THREE.Vector2, dt: number, time: number) {
-      // The Pupil slides toward `look`, kept within an ellipse so it stays inside the almond (up to travel 1 and size 1).
-      const l = look.lengthSq() > 1 ? look.clone().normalize() : look;
+      const p = dt > 0 ? wayNow() : 0;
+
+      if (!isDev) {
+        // Lean main-page path: only Way H's slash look sweep + normal cursor tracking & blinking.
+        const l = to.copy(look).clampLength(0, 1);
+        if (p > 0) l.lerp(slashTo, easeOut(p, 0.06, 0.34));
+        uniforms.uPupilAt.value.set(
+          0.5 + (l.x * TRAVEL.x * tune.pupilTravel) / SPAN,
+          0.5 + (-STAR_Y + l.y * TRAVEL.y * tune.pupilTravel) / SPAN,
+        );
+        const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;
+        const sy = 1 - 0.96 * shutBy;
+        almond.scale.y = sy;
+        almond.position.y = meet * (1 - sy);
+        return;
+      }
+
+      // Dev (`?tune` / `?menu`) path: full choreography across all prototype ways and Halo controls.
+      const k = way.kind;
+      const s = tune.wayStrength;
+      const flareA = k === "A" ? easeInOut(p, 0.28, 0.70) : 0;
+      const shutB = k === "B" ? easeOut(p, 0.62, 0.84) : 0;
+      const lit = k === "D" ? flareD(p) : 0;
+      const centerE = k === "E" ? easeOut(p, 0, 0.28) : 0;
+      const centerF = k === "F" ? easeOut(p, 0, 0.45) : 0;
+      const detentF = k === "F" && p > 0 ? Math.sin(Math.PI * span(p, 0.48, 0.64)) : 0;
+      const widenF = k === "F" ? easeInOut(p, 0.64, 0.96) : 0;
+      const flareF = k === "F" ? easeInOut(p, 0.66, 0.96) : 0;
+      const centerG = k === "G" ? easeOut(p, 0, 0.28) : 0;
+      const flareG = k === "G" ? easeInOut(p, 0.64, 0.92) : 0;
+      const slashH = k === "H" ? easeOut(p, 0.06, 0.34) : 0;
+      const shutK = k === "K" ? easeOut(p, 0.03, 0.25) : 0;
+      const centerK = k === "K" ? easeOut(p, 0, 0.18) : 0;
+
+      const center = Math.max(flareA, centerE, centerF, centerG, centerK);
+      const l = to.copy(look).clampLength(0, 1).multiplyScalar(1 - center);
+      if (slashH > 0) l.lerp(slashTo, slashH);
       const at = uniforms.uPupilAt.value;
       at.set(0.5 + (l.x * TRAVEL.x * tune.pupilTravel) / SPAN, 0.5 + (-STAR_Y + l.y * TRAVEL.y * tune.pupilTravel) / SPAN);
-      uniforms.uPupilScale.value = SPAN / STAR_SPAN / tune.pupilSize;
-      material.color.set(tune.eyeColor);
-      uniforms.uPupilColor.value.set(tune.pupilColor);
+      const pupilMul = (1 + 8 * flareA + 6 * flareF + 8 * flareG) * (1 + 0.18 * detentF);
+      uniforms.uPupilScale.value = SPAN / STAR_SPAN / (tune.pupilSize * pupilMul);
+      material.color.set(tune.eyeColor).lerp(glow.set(tune.glowColor), lit);
+      uniforms.uPupilColor.value.set(tune.pupilColor).multiplyScalar(1 + 1.5 * s * detentF);
 
-      // Blinking: the almond's top and bottom close to a thin line just below the centre.
-      const shutBy = tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0;
+      const shut = Math.max(shutB, shutK);
+      const shutBy = Math.max(shut, tune.blinkOn && dt > 0 ? blink.step(dt, tune.blinkRate) : 0);
       const sy = 1 - 0.96 * shutBy;
-      almond.scale.y = sy;
+      almond.scale.y = sy * (1 + 1.8 * s * widenF);
       almond.position.y = meet * (1 - sy);
 
-      halo.visible = tune.haloOn;
-      halo.scale.set(tune.haloSize, tune.haloSize, 1);
-      haloUniforms.uColor.value.set(tune.glowColor);
-      haloUniforms.uStrength.value = tune.halo;
-      haloUniforms.uTime.value = time;
+      if (halo && haloUniforms) {
+        halo.visible = tune.haloOn || detentF > 0.01;
+        halo.scale.set(tune.haloSize, tune.haloSize, 1);
+        haloUniforms.uColor.value.set(tune.glowColor);
+        haloUniforms.uStrength.value = tune.haloOn ? tune.halo * (1 + 1.2 * s * detentF) : 1.8 * s * detentF;
+        haloUniforms.uTime.value = time;
+      }
     },
   };
 }

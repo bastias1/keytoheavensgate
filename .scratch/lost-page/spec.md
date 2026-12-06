@@ -42,6 +42,6 @@ Same Bands and Whisper glow as the Front Page, with their own lines, and one dif
 
 ## Open
 
-- The Lost Page has no inner Bands (the user's tuned look); `startScene` turns them off there, since the Front Page keeps them and both pages share `tune`.
+- The Lost Page has no inner Bands (the user's tuned look) and shows four outer ones, one per Menu word; `startScene` sets that there and puts the Front Page's values back on a trip to `/`, since both pages share `tune`.
 - The letters are near-black by default since 2026-12-05, so they read on the white sky.
 - The Band lines still need the user's approval.

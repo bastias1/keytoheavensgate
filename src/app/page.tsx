@@ -1,4 +1,5 @@
 import { Scene } from "@/components/scene";
+import { Menu } from "@/components/menu";
 import { Title } from "@/components/title";
 
 export default function Home() {
@@ -6,6 +7,7 @@ export default function Home() {
     <main>
       <Scene />
       <Title />
+      <Menu />
     </main>
   );
 }
