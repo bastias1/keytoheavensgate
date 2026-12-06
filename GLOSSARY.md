@@ -52,3 +52,7 @@ _Avoid_: Navbar, nav, navigation
 **Strip**:
 One block of the Menu: a torn black strip carrying one destination's name, in Gate Script until pointed at, then readable. Choosing it plays the way through to that page.
 _Avoid_: Button, link, menu item, tab
+
+**Arrival**:
+How a page opens when a Strip led to it: covered by the way through's black tapes, which pull away.
+_Avoid_: Intro, page transition

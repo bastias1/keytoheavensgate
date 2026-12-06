@@ -133,7 +133,7 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
     lookAt(r.x + r.width / 2, r.y + r.height / 2);
   };
 
-  let time = 0, last = performance.now(), raf = 0;
+  let time = 0, last = performance.now() - FRAME_MS, raf = 0; // so the second frame at the latest draws, on any screen
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     if (document.hidden || now - last < FRAME_MS) return;

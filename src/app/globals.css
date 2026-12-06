@@ -29,12 +29,22 @@ html[data-arrival] .arrival {
 html[data-arrival="wait"] .arrival {
   background: #000;
 }
+/* On very wide windows the tilted tapes leave gaps, so the black stays until their ends come into view. */
+html[data-arrival="go"] .arrival {
+  animation: backing calc(var(--arrival) * 0.25) step-end;
+}
 html[data-arrival="go"] .arrival > * {
   animation: leave calc(var(--arrival) * 0.8) cubic-bezier(0.77, 0, 0.175, 1) calc(var(--arrival) * var(--late)) both;
 }
 /* Under the tapes the scene needs no fade-in. */
 html[data-arrival] canvas {
   transition: none;
+}
+
+@keyframes backing {
+  from {
+    background: #000;
+  }
 }
 
 @keyframes leave {

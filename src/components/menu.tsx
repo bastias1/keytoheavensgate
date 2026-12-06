@@ -233,7 +233,8 @@ function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; 
   );
 }
 
-// Each tape goes on the way it came in; the middle one leaves last. `late` is when it starts, as a share of the arrival.
+// Each tape goes on the way it came in; the middle one leaves last. `late` is when it starts, as a share of the arrival;
+// each takes 0.8 of it (globals.css), so the last, at 0.2, ends it.
 const LEAVING = [
   { tape: TAPES.upper, tilt: -2.1, to: "-115%", late: 0 },
   { tape: TAPES.lower, tilt: 1.8, to: "115%", late: 0.1 },
@@ -311,7 +312,13 @@ export function Menu() {
           if (tune.arrivalOn) sessionStorage.arrival = way.href; // the page at that path opens with the arrival
         } catch {} // storage blocked: it opens without
         location.assign(way.href); // through: it stays so while the page goes
-        stuck = window.setTimeout(resetWay, STUCK); // a load the visitor stopped would leave the page black for good
+        // A load the visitor stopped would leave the page black for good. Given back, it no longer leads to an arrival.
+        stuck = window.setTimeout(() => {
+          resetWay();
+          try {
+            delete sessionStorage.arrival;
+          } catch {}
+        }, STUCK);
         return;
       }
       if (!way.go && elapsed >= 2 * way.d + HOLD) {
@@ -327,12 +334,13 @@ export function Menu() {
     };
   }, [run.word, run.start]);
 
-  // Back from a page it went to, the browser may restore this one still through: start it on the page again.
+  // Back from a page it went to, the browser may restore this one still through, or still arriving: start it on the page again.
   useEffect(() => {
     const back = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
       resetWay();
       setP(0);
+      delete document.documentElement.dataset.arrival;
     };
     addEventListener("pageshow", back);
     return () => removeEventListener("pageshow", back);

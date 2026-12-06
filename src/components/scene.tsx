@@ -21,7 +21,7 @@ export function Scene({ lost = false }: { lost?: boolean }) {
       if (cancelled) return;
       stop = startScene(ref.current!, lost, () => setRun((r) => r + 1));
       if (stop) ref.current!.style.opacity = "1";
-      requestAnimationFrame(() => requestAnimationFrame(arrive)); // after the first drawn frame, which stalls compiling shaders
+      requestAnimationFrame(() => requestAnimationFrame(arrive)); // by the second frame the scene has drawn, past the stall of compiling its shaders
     });
     return () => {
       cancelled = true;
