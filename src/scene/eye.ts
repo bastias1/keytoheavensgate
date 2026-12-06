@@ -1,6 +1,5 @@
 ﻿import * as THREE from "three";
 import { createBlink } from "./blink";
-import { quality } from "./quality";
 import { ALMOND, STAR } from "./symbol";
 import { tune } from "./tune";
 import { easeInOut, easeOut, flareD, span, way, wayNow } from "./way";
@@ -60,8 +59,8 @@ void main() {
   gl_FragColor = vec4(uColor * g * uStrength, 1.0);
 }`;
 
-/** The Eye: a flat almond in one colour, the symbol's, with the Pupil painted on it. `dev` enables Halo & prototype ways. */
-export function createEye(dev = false) {
+/** The Eye: a flat almond in one colour, the symbol's, with the Pupil painted on it. `msaa`: whether what it is drawn to has MSAA. `dev` enables Halo & prototype ways. */
+export function createEye(msaa: boolean, dev = false) {
   const isDev = process.env.NODE_ENV !== "production" && dev;
   const group = new THREE.Group();
   const star = mask(STAR_SPAN, 256, STAR_Y, STAR);
@@ -73,7 +72,7 @@ export function createEye(dev = false) {
   };
   const alphaMap = mask(SPAN, 1024, 0, ALMOND, 10);
   // With MSAA, alpha to coverage smooths the almond's edge; without it, a hard cut.
-  const edge = quality.msaa > 0 ? { alphaToCoverage: true } : { alphaTest: 0.5 };
+  const edge = msaa ? { alphaToCoverage: true } : { alphaTest: 0.5 };
   const material = paint(
     new THREE.MeshStandardMaterial({
       color: tune.eyeColor,

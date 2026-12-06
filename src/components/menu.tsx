@@ -26,6 +26,7 @@ const STRIPS = [
   { href: "/about", tilt: -0.6, pad: 3 },
   { href: "/contact", tilt: 1, pad: 7.5 },
 ].map((s, i) => ({ word: WORDS[i], ...s }));
+const STUCK = 8000; // ms the way waits, through, for the next page before it gives this one back
 const REVEAL = 300; // ms for a pointed-at Strip's word to turn readable
 
 /** A clip-path with torn left and right ends, the same jags every time for one `seed`. */
@@ -148,7 +149,7 @@ function Strip({ word, href, tilt, pad, seed, unChosenIndex, chosen, p, reduce, 
   );
 }
 
-/** Candidate H: interlocking ragged black tape bands carrying the chosen Menu word, finishing on #000 (dark) or ripping open to #fff (light). */
+/** Candidate H: interlocking ragged black tapes carrying the chosen Menu word, finishing on #000 (dark) or ripping open to #fff (light). */
 function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; nativeTilt: number; p: number }) {
   const clips = useMemo(
     () => ({
@@ -263,12 +264,13 @@ export function Menu() {
 
   useEffect(() => {
     if (!run.word) return;
-    let id = 0;
+    let id = 0, stuck = 0;
     const tick = () => {
       const elapsed = (performance.now() - way.start) / 1000;
       setP(wayNow());
       if (way.go && elapsed >= way.d) {
         location.assign(way.href); // through: it stays so while the page goes
+        stuck = window.setTimeout(resetWay, STUCK); // a load the visitor stopped would leave the page black for good
         return;
       }
       if (!way.go && elapsed >= 2 * way.d + HOLD) {
@@ -278,7 +280,10 @@ export function Menu() {
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(stuck);
+    };
   }, [run.word, run.start]);
 
   // Back from a page it went to, the browser may restore this one still through: start it on the page again.

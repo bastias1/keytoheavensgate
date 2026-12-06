@@ -60,7 +60,9 @@ export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: ()
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb8c8d8, 1.1));
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-  const eye = createEye(isDev);
+  // The canvas's MSAA is only a request, so ask what the browser granted; `frame.ts`'s target always gets its own.
+  const gl = renderer.getContext();
+  const eye = createEye(isDev ? quality.msaa > 0 : gl.getParameter(gl.SAMPLES) > 0, isDev);
   const bands = createBands(lost, isDev);
   const query = lost ? createQuery(isDev) : null;
   scene.add(eye.group, bands.group);
