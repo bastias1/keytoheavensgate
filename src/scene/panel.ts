@@ -1,7 +1,7 @@
 import { WORDS, echo } from "./echo";
 import { TIERS, type Tier, quality, setTier } from "./quality";
 import { tune } from "./tune";
-import { WAY_DEFAULTS, WAY_OPTIONS, type WayKind, type WayPolarity, resetWay, startWay, way } from "./way";
+import { WAY_DEFAULTS, WAY_OPTIONS, type WayKind, type WayPolarity, arrive, resetWay, startWay, way } from "./way";
 
 /**
  * Dev-only sliders for the scene. Only `?tune` in `next dev` opens it; the import is dropped from production builds.
@@ -75,6 +75,21 @@ export async function openPanel(lost: boolean, restart: () => void) {
     )
     .name("play preview");
   through.add(tune, "goAfter").name("go after");
+  through.add(tune, "arrivalOn").name("arrival (with go after)");
+  through.add(tune, "arrivalDuration", 0.2, 3, 0.05).name("arrival (s)");
+  through
+    .add(
+      {
+        arrival: () => {
+          const root = document.documentElement;
+          root.style.setProperty("--arrival", `${tune.arrivalDuration}s`);
+          root.dataset.arrival = "wait";
+          setTimeout(arrive, 300);
+        },
+      },
+      "arrival",
+    )
+    .name("play arrival");
   const eye = gui.addFolder("eye");
   eye.add(tune, "haloOn").name("halo");
   eye.add(tune, "halo", 0, 3).name("halo strength");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { WORDS, point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { tune, tuning } from "@/scene/tune";
@@ -149,6 +149,13 @@ function Strip({ word, href, tilt, pad, seed, unChosenIndex, chosen, p, reduce, 
   );
 }
 
+// The slash's three tapes, which cover the screen between them.
+const TAPES = {
+  upper: "absolute -top-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black",
+  lower: "absolute -bottom-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black",
+  center: "absolute top-[30vh] -left-[17.5vw] h-[40vh] w-[135vw] bg-black",
+};
+
 /** Candidate H: interlocking ragged black tapes carrying the chosen Menu word, finishing on #000 (dark) or ripping open to #fff (light). */
 function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; nativeTilt: number; p: number }) {
   const clips = useMemo(
@@ -178,21 +185,21 @@ function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; 
     <div aria-hidden className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
       {!dark && <div className="absolute inset-0 bg-white" style={{ opacity: backingOpacity }} />}
       <div
-        className="absolute -top-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black"
+        className={TAPES.upper}
         style={{
           clipPath: clips.upper,
           transform: `translate3d(${(1 - upper) * 115}%, ${-rip * 120}%, 0) rotate(-2.1deg)`,
         }}
       />
       <div
-        className="absolute -bottom-[6vh] -left-[17.5vw] h-[44vh] w-[135vw] bg-black"
+        className={TAPES.lower}
         style={{
           clipPath: clips.lower,
           transform: `translate3d(${(lower - 1) * 115}%, ${rip * 120}%, 0) rotate(1.8deg)`,
         }}
       />
       <div
-        className="absolute top-[30vh] -left-[17.5vw] flex h-[40vh] w-[135vw] items-center justify-center bg-black text-white"
+        className={`${TAPES.center} flex items-center justify-center text-white`}
         style={{
           clipPath: clips.center,
           opacity: centralOpacity,
@@ -222,6 +229,37 @@ function TornSlash({ word, seed, nativeTilt, p }: { word: string; seed: number; 
           </svg>
         </span>
       </div>
+    </div>
+  );
+}
+
+// Each tape goes on the way it came in; the middle one leaves last. `late` is when it starts, as a share of the arrival.
+const LEAVING = [
+  { tape: TAPES.upper, tilt: -2.1, to: "-115%", late: 0 },
+  { tape: TAPES.lower, tilt: 1.8, to: "115%", late: 0.1 },
+  { tape: TAPES.center, tilt: -1.2, to: "115%", late: 0.2 },
+].map(({ tape, tilt, to, late }, i) => ({
+  tape,
+  style: { clipPath: torn(i + 5), transform: `rotate(${tilt}deg)`, "--to": to, "--late": late } as CSSProperties,
+}));
+
+/**
+ * The arrival, the slash's other half: a page it led to opens under its black tapes, which pull away once the scene
+ * draws. `data-arrival` on <html> runs it (set in `layout.tsx`, styled in `globals.css`), so it covers the first paint
+ * and moves without React.
+ */
+export function Arrival() {
+  return (
+    <div
+      aria-hidden
+      className="arrival pointer-events-none fixed inset-0 z-30 overflow-hidden"
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget.lastChild) delete document.documentElement.dataset.arrival;
+      }}
+    >
+      {LEAVING.map(({ tape, style }) => (
+        <div key={tape} className={tape} style={style} />
+      ))}
     </div>
   );
 }
@@ -269,6 +307,9 @@ export function Menu() {
       const elapsed = (performance.now() - way.start) / 1000;
       setP(wayNow());
       if (way.go && elapsed >= way.d) {
+        try {
+          if (tune.arrivalOn) sessionStorage.arrival = way.href; // the page at that path opens with the arrival
+        } catch {} // storage blocked: it opens without
         location.assign(way.href); // through: it stays so while the page goes
         stuck = window.setTimeout(resetWay, STUCK); // a load the visitor stopped would leave the page black for good
         return;

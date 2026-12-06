@@ -1,6 +1,6 @@
 # Menu
 
-Status: the Menu and the Band echo built (#14; the echo redesigned 2026-12-05); the way through is H, the torn-tape slash (#15, chosen 2026-12-06)
+Status: the Menu and the Band echo built (#14; the echo redesigned 2026-12-05); the way through is H, the torn-tape slash, and the arrival its tapes pulling away (#15, both chosen 2026-12-06)
 
 The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to the other pages, in the look of a video game menu. Reference: a game settings menu of torn black tape strips with white words, the chosen one red with an "A" badge (shared 2026-12-05).
 
@@ -27,12 +27,16 @@ The first candidates, still behind a switch in `?tune` with E to L (`.scratch/tr
 - **B. The Eye shuts**: the Bands spin up and collapse into the Eye, which blinks shut; black.
 - **D. The word takes over**: one rolling glow carries the word across every Band, everything flares in the Whisper glow, then white.
 
+## The arrival
+
+**Chosen 2026-12-06: the tapes pull away.** The page the slash leads to opens covered in black; once its scene draws, the three tapes go on the way they came in (the upper one left, the lower and then the middle one right), 0.7 s in all. Only after the slash: a typed address, back, forward, a reload or the title's link show the page as normal. If the scene hasn't started after 3 s, the tapes leave anyway. The video app (another repo) opens as it always has for now.
+
 ## Prototype
 
 In `next dev` with `?tune` or `?menu` the way through plays, then rewinds; a `?tune` toggle "go after" navigates instead.
 
 ## Open
 
-- The arrival on the next page (coming out of the black?).
+- The arrival in the video app.
 - The real labels and pages.
 - Phones.

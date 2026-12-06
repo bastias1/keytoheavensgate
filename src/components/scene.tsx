@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { startScene } from "@/scene";
+import { arrive } from "@/scene/way";
 
 /** The Ophanim in the clouds; `lost` makes it the Lost Page's. Stays invisible, leaving the CSS sky, when WebGL is missing or software-only. */
 export function Scene({ lost = false }: { lost?: boolean }) {
@@ -20,6 +21,7 @@ export function Scene({ lost = false }: { lost?: boolean }) {
       if (cancelled) return;
       stop = startScene(ref.current!, lost, () => setRun((r) => r + 1));
       if (stop) ref.current!.style.opacity = "1";
+      requestAnimationFrame(() => requestAnimationFrame(arrive)); // after the first drawn frame, which stalls compiling shaders
     });
     return () => {
       cancelled = true;

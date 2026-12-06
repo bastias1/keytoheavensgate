@@ -97,6 +97,12 @@ export function wayEndColor(kind: WayKind, polarity: WayPolarity = way.polarity)
   return "#ffffff";
 }
 
+/** Uncovers a page the way through led to (the tapes over it: `Arrival` in `menu.tsx`); on any other page it does nothing. */
+export function arrive() {
+  const { dataset } = document.documentElement;
+  if (dataset.arrival) dataset.arrival = "go";
+}
+
 /** How far through a way `d` seconds long is, `t` seconds after it was chosen: 0 the page, 1 through. It plays, holds, then rewinds, unless it will `go`. */
 export function wayAt(t: number, d: number, go: boolean) {
   if (t < d) return Math.max(0, t / d);

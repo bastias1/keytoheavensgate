@@ -19,6 +19,30 @@ body:has([data-lost]) {
   --still: url("/still-lost.webp");
 }
 
+/* The arrival (`Arrival` in menu.tsx): black while the page waits for its scene, then the tapes pull away. */
+.arrival {
+  display: none;
+}
+html[data-arrival] .arrival {
+  display: block;
+}
+html[data-arrival="wait"] .arrival {
+  background: #000;
+}
+html[data-arrival="go"] .arrival > * {
+  animation: leave calc(var(--arrival) * 0.8) cubic-bezier(0.77, 0, 0.175, 1) calc(var(--arrival) * var(--late)) both;
+}
+/* Under the tapes the scene needs no fade-in. */
+html[data-arrival] canvas {
+  transition: none;
+}
+
+@keyframes leave {
+  to {
+    translate: var(--to);
+  }
+}
+
 @keyframes caret {
   50% {
     opacity: 0;

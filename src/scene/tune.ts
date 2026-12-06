@@ -36,6 +36,8 @@ export const tune = {
   wayB: WAY_DEFAULTS.B,
   wayD: WAY_DEFAULTS.D,
   goAfter: false, // while tuning, the way leaves for the Strip's page instead of rewinding; on the page itself it always leaves
+  arrivalOn: true, // the page a way leads to opens under its black tapes, which then pull away
+  arrivalDuration: 0.7, // seconds they take
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness
   haloSize: 1, // its size
