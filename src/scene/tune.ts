@@ -1,6 +1,9 @@
 import { WAY_DEFAULTS, type WayKind, type WayPolarity } from "./way";
 
-/** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-05). The dev-only panel (`?tune`) edits them; production never does. */
+/** Whether the dev-only features run: `?tune` or `?menu` in `next dev`, never in production. */
+export const tuning = () => process.env.NODE_ENV !== "production" && /tune|menu/.test(location.search);
+
+/** Live values the scene reads every frame; the defaults are the user's tuned look (2026-12-06). The dev-only panel (`?tune`) edits them; production never does. */
 export const tune = {
   bands: 2, // how many outer bands show
   bandSize: 1, // the outer bands' radii, scaled toward the eye
@@ -32,7 +35,7 @@ export const tune = {
   wayA: WAY_DEFAULTS.A, // legacy per-way durations kept in sync for A, B, D
   wayB: WAY_DEFAULTS.B,
   wayD: WAY_DEFAULTS.D,
-  goAfter: false, // the way leaves for the Strip's page instead of rewinding
+  goAfter: false, // while tuning, the way leaves for the Strip's page instead of rewinding; on the page itself it always leaves
   haloOn: false, // the Halo behind the eye
   halo: 1.5, // its brightness
   haloSize: 1, // its size

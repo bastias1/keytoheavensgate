@@ -6,7 +6,7 @@ import { createEye } from "./eye";
 import { openPanel } from "./panel";
 import { createQuery } from "./query";
 import { TIERS, createWatchdog, quality, settleTier } from "./quality";
-import { tune } from "./tune";
+import { tune, tuning } from "./tune";
 import { bellEase, contraZoomRatio, easeInOut, easeOut, way, wayNow } from "./way";
 
 const FOV = 40;
@@ -28,8 +28,7 @@ let front: typeof LOST | null = null;
 export function startScene(canvas: HTMLCanvasElement, lost: boolean, restart: () => void) {
   settleTier();
   way.lost = lost;
-  const isDev =
-    process.env.NODE_ENV !== "production" && (location.search.includes("tune") || location.search.includes("menu"));
+  const isDev = tuning();
 
   if (lost) {
     front ??= { innerOn: tune.innerOn, bands: tune.bands };

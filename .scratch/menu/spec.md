@@ -1,6 +1,6 @@
 # Menu
 
-Status: the Menu and the Band echo built (#14; the echo redesigned 2026-12-05); the way through still a prototype behind `?menu` (#15)
+Status: the Menu and the Band echo built (#14; the echo redesigned 2026-12-05); the way through is H, the torn-tape slash (#15, chosen 2026-12-06)
 
 The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to the other pages, in the look of a video game menu. Reference: a game settings menu of torn black tape strips with white words, the chosen one red with an "A" badge (shared 2026-12-05).
 
@@ -19,7 +19,9 @@ The **Menu** and its **Strips** (see `GLOSSARY.md`): the Front Page's way in to 
 
 ## Choosing a Strip: the way through
 
-Candidates, prototyped behind a switch in `?tune`; the chosen Strip snaps forward and the others peel off the edge under each:
+**Chosen 2026-12-06: H, the torn-tape slash**, dark: three ragged black tapes slam across the screen, the middle one carrying the Strip's word, and end in black; then the page goes. 1.15 s.
+
+The first candidates, still behind a switch in `?tune` with E to L (`.scratch/transitions/research.md`); the chosen Strip snaps forward and the others peel off the edge under each:
 
 - **A. Through the gate**: the Bands stop and swing flat to face the viewer, concentric like a tunnel; the Pupil flares, the camera dives through the Eye, white-out.
 - **B. The Eye shuts**: the Bands spin up and collapse into the Eye, which blinks shut; black.
@@ -27,11 +29,10 @@ Candidates, prototyped behind a switch in `?tune`; the chosen Strip snaps forwar
 
 ## Prototype
 
-On a throwaway branch, behind `?menu`, nothing else changes. The way through plays, then rewinds; a `?tune` toggle "go after" navigates instead.
+In `next dev` with `?tune` or `?menu` the way through plays, then rewinds; a `?tune` toggle "go after" navigates instead.
 
 ## Open
 
-- Which way through (A, B or D), and building it (#15).
-- The arrival on the next page (coming out of the white?), once the way through is chosen.
+- The arrival on the next page (coming out of the black?).
 - The real labels and pages.
 - Phones.

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { WORDS, point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
-import { tune } from "@/scene/tune";
+import { tune, tuning } from "@/scene/tune";
 import {
   HOLD,
   STAGGER_OFFSETS,
@@ -118,9 +118,8 @@ function Strip({ word, href, tilt, pad, seed, unChosenIndex, chosen, p, reduce, 
       href={href}
       aria-label={word}
       onClick={(e) => {
-        // Prototype gate: plays behind `?menu` or `?tune`; under reduced motion or in production, goes straight to its page.
-        const q = new URLSearchParams(location.search);
-        if ((!q.has("menu") && !q.has("tune")) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        // Under reduced motion, or opened in a new tab or window, the link goes straight to its page.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         e.preventDefault();
         choose();
       }}
@@ -250,7 +249,7 @@ export function Menu() {
     return onWayChange(sync);
   }, []);
 
-  /** Plays the way through to `href`, the `?tune` panel's way. */
+  /** Plays the way through, then goes to `href`; while tuning it rewinds instead, unless `goAfter`. */
   const choose = (word: string, href: string) => {
     startWay({
       word,
@@ -258,7 +257,7 @@ export function Menu() {
       kind: tune.way,
       polarity: tune.wayPolarity,
       d: tune.wayDuration,
-      go: tune.goAfter,
+      go: tune.goAfter || !tuning(),
     });
   };
 
