@@ -122,7 +122,7 @@ export interface PointerSample {
 const SHEET_UPWARD_LIMIT_PX = 36;
 const SHEET_UPWARD_RESISTANCE_PX = 110;
 const SWIPE_VELOCITY_WINDOW_MS = 100;
-export const SHEET_DISMISS_VELOCITY = 0.11; // px/ms downward flick threshold
+const SHEET_DISMISS_VELOCITY = 0.11; // px/ms downward flick threshold
 const SHEET_DISMISS_RATIO = 0.3;
 const SHEET_DISMISS_MAX_PX = 140;
 

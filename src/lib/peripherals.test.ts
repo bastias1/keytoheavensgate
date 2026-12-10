@@ -215,14 +215,14 @@ test("committed peripherals manifest is valid, covers 2D and 3D paths, and every
   assert.ok(PERIPHERALS.some((p) => p.model === undefined), "manifest includes at least one 2D-only peripheral");
 
   const publicDir = path.resolve(import.meta.dirname, "../../public");
-  for (const item of PERIPHERALS) {
-    const imgPath = path.join(publicDir, item.image);
-    assert.ok(fs.existsSync(imgPath), `missing image asset: ${item.image}`);
-    assert.ok(fs.statSync(imgPath).size > 0, `empty image asset: ${item.image}`);
+  for (const peripheral of PERIPHERALS) {
+    const imgPath = path.join(publicDir, peripheral.image);
+    assert.ok(fs.existsSync(imgPath), `missing image asset: ${peripheral.image}`);
+    assert.ok(fs.statSync(imgPath).size > 0, `empty image asset: ${peripheral.image}`);
 
-    if (item.model) {
-      const modelPath = path.join(publicDir, item.model);
-      assert.ok(fs.existsSync(modelPath), `missing model asset: ${item.model}`);
+    if (peripheral.model) {
+      const modelPath = path.join(publicDir, peripheral.model);
+      assert.ok(fs.existsSync(modelPath), `missing model asset: ${peripheral.model}`);
       const header = Buffer.alloc(4);
       const fd = fs.openSync(modelPath, "r");
       try {
@@ -230,7 +230,7 @@ test("committed peripherals manifest is valid, covers 2D and 3D paths, and every
       } finally {
         fs.closeSync(fd);
       }
-      assert.equal(header.toString("ascii"), "glTF", `invalid GLB magic header: ${item.model}`);
+      assert.equal(header.toString("ascii"), "glTF", `invalid GLB magic header: ${peripheral.model}`);
     }
   }
 });

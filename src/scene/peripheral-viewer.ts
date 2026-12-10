@@ -184,9 +184,32 @@ export function startPeripheralViewer(
   ro.observe(container);
   resize();
 
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+    canvas.removeEventListener("webglcontextlost", onContextLost);
+    controls.removeEventListener("start", onControlStart);
+    controls.removeEventListener("end", onControlEnd);
+    controls.dispose();
+    disposeObjectTree(pivot);
+    shadowGeo.dispose();
+    shadowMat.dispose();
+    envTarget.dispose();
+    pmrem.dispose();
+    renderer.dispose();
+  };
+
+  const triggerFallback = () => {
+    if (disposed) return;
+    cleanup();
+    callbacks.onFallback();
+  };
+
   const onContextLost = (e: Event) => {
     e.preventDefault();
-    if (!disposed) callbacks.onFallback();
+    triggerFallback();
   };
   canvas.addEventListener("webglcontextlost", onContextLost);
 
@@ -233,7 +256,7 @@ export function startPeripheralViewer(
     },
     undefined,
     () => {
-      if (!disposed) callbacks.onFallback();
+      triggerFallback();
     },
   );
 
@@ -256,19 +279,5 @@ export function startPeripheralViewer(
     renderer.render(scene, camera);
   };
 
-  return () => {
-    disposed = true;
-    cancelAnimationFrame(raf);
-    ro.disconnect();
-    canvas.removeEventListener("webglcontextlost", onContextLost);
-    controls.removeEventListener("start", onControlStart);
-    controls.removeEventListener("end", onControlEnd);
-    controls.dispose();
-    disposeObjectTree(pivot);
-    shadowGeo.dispose();
-    shadowMat.dispose();
-    envTarget.dispose();
-    pmrem.dispose();
-    renderer.dispose();
-  };
+  return cleanup;
 }

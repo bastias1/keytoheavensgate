@@ -9,7 +9,7 @@ import {
   shouldDismissSheet,
   stepPeripheralIndex,
 } from "@/lib/peripherals";
-import { torn } from "./menu";
+import { torn } from "./torn";
 import { PeripheralStage3D } from "./peripheral-stage-3d";
 
 interface PeripheralDetailProps {
@@ -122,14 +122,10 @@ export function PeripheralDetail({
         requestClose();
         return;
       }
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (phase === "closing" || e.metaKey || e.ctrlKey || e.altKey) return;
         e.preventDefault();
-        step(-1);
-        return;
-      }
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        step(1);
+        step(e.key === "ArrowLeft" ? -1 : 1);
         return;
       }
       if (e.key === "Tab" && dialogRef.current) {
@@ -156,7 +152,7 @@ export function PeripheralDetail({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [requestClose, step]);
+  }, [phase, requestClose, step]);
 
   // Mobile bottom-sheet swipe handlers with pointer capture and single-touch lock.
   const onSheetPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -294,7 +290,7 @@ export function PeripheralDetail({
           type="button"
           onClick={requestClose}
           aria-label="Close detail view"
-          className="absolute top-3.5 right-3.5 z-30 flex size-9 cursor-pointer items-center justify-center rounded-full border border-[rgba(31,42,51,0.12)] bg-white/85 text-[#1f2a33] backdrop-blur-sm transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-white active:scale-95 focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none motion-reduce:transition-none"
+          className="absolute top-3.5 right-3.5 z-30 flex size-9 cursor-pointer items-center justify-center rounded-full border border-[rgba(31,42,51,0.12)] bg-white/85 text-[#1f2a33] backdrop-blur-sm transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-white active:scale-95 focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 stroke-current" fill="none" strokeWidth="1.75">
             <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" strokeLinecap="round" />
@@ -305,7 +301,7 @@ export function PeripheralDetail({
         <div className="relative shrink-0 bg-[#f2f6fa] md:w-[54%] md:border-r md:border-[rgba(31,42,51,0.08)]">
           {peripheral.model ? (
             <PeripheralStage3D
-              key={peripheral.model}
+              key={peripheral.name}
               name={peripheral.name}
               image={peripheral.image}
               model={peripheral.model}
@@ -370,7 +366,7 @@ export function PeripheralDetail({
                   type="button"
                   onClick={() => step(-1)}
                   aria-label="Previous peripheral"
-                  className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[rgba(31,42,51,0.12)] bg-[#f6f9fb] px-2.5 text-xs font-medium text-[#1f2a33] transition-colors hover:bg-[#e9f1f7] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none"
+                  className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[rgba(31,42,51,0.12)] bg-[#f6f9fb] px-2.5 text-xs font-medium text-[#1f2a33] transition-colors hover:bg-[#e9f1f7] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none motion-reduce:transition-none motion-reduce:active:scale-100"
                 >
                   <span aria-hidden>←</span>
                   <span>Prev</span>
@@ -379,7 +375,7 @@ export function PeripheralDetail({
                   type="button"
                   onClick={() => step(1)}
                   aria-label="Next peripheral"
-                  className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[rgba(31,42,51,0.12)] bg-[#f6f9fb] px-2.5 text-xs font-medium text-[#1f2a33] transition-colors hover:bg-[#e9f1f7] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none"
+                  className="flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[rgba(31,42,51,0.12)] bg-[#f6f9fb] px-2.5 text-xs font-medium text-[#1f2a33] transition-colors hover:bg-[#e9f1f7] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#1f2a33] focus-visible:outline-none motion-reduce:transition-none motion-reduce:active:scale-100"
                 >
                   <span>Next</span>
                   <span aria-hidden>→</span>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peripheral } from "@/lib/peripherals";
 import { STAR } from "@/scene/symbol";
 import { arrive } from "@/scene/way";
-import { torn } from "./menu";
+import { torn } from "./torn";
 import { PeripheralDetail } from "./peripheral-detail";
 import { Title } from "./title";
 
@@ -65,7 +65,7 @@ export function PeripheralsView({ peripherals }: PeripheralsViewProps) {
   return (
     <div data-peripherals className="min-h-dvh w-full text-[#1f2a33]">
       <header className="px-4 pt-2 sm:px-8 sm:pt-3">
-        <Title home flow />
+        <Title home flow as="div" />
       </header>
 
       <main className="mx-auto max-w-6xl px-5 pt-6 pb-20 sm:px-8 sm:pt-10 sm:pb-24">
@@ -89,10 +89,10 @@ export function PeripheralsView({ peripherals }: PeripheralsViewProps) {
 
         <section aria-label="Hardware showcase">
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            {peripherals.map((item, index) => {
-              const has3D = Boolean(item.model);
+            {peripherals.map((peripheral, index) => {
+              const has3D = Boolean(peripheral.model);
               return (
-                <li key={item.name}>
+                <li key={peripheral.name}>
                   <button
                     ref={(el) => {
                       cardRefs.current[index] = el;
@@ -104,7 +104,7 @@ export function PeripheralsView({ peripherals }: PeripheralsViewProps) {
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f6fa]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={item.image}
+                        src={peripheral.image}
                         alt=""
                         width={1200}
                         height={900}
@@ -127,7 +127,7 @@ export function PeripheralsView({ peripherals }: PeripheralsViewProps) {
                     <div className="flex flex-col px-5 py-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold tracking-[0.14em] text-[#1f2a33]/55 uppercase">
-                          {item.category}
+                          {peripheral.category}
                         </span>
                         <svg
                           aria-hidden
@@ -138,7 +138,7 @@ export function PeripheralsView({ peripherals }: PeripheralsViewProps) {
                         </svg>
                       </div>
                       <span className="mt-1 text-base font-semibold tracking-[-0.01em] text-[#1f2a33]">
-                        {item.name}
+                        {peripheral.name}
                       </span>
                     </div>
                   </button>

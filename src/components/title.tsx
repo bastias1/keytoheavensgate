@@ -27,7 +27,7 @@ function titleAt(ms: number) {
  * `home`: it links back to the Front Page (on the Lost Page and Peripherals Page).
  * `flow`: renders in document flow inside a scrollable page header instead of fixed to the viewport.
  */
-export function Title({ home = false, flow = false }: { home?: boolean; flow?: boolean }) {
+export function Title({ home = false, flow = false, as = "h1" }: { home?: boolean; flow?: boolean; as?: "h1" | "div" }) {
   // null: the readable word, still. That is the first paint, and all that reduced motion ever shows.
   const [ms, setMs] = useState<number | null>(null);
   const [run, setRun] = useState(() => ({ word: way.word, start: way.start }));
@@ -101,7 +101,7 @@ export function Title({ home = false, flow = false }: { home?: boolean; flow?: b
     </>
   );
   // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the heading.
-  const Tag = flow ? "div" : "h1";
+  const Tag = as;
   const placement = flow
     ? "relative z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:h-28"
     : "fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28";
