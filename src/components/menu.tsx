@@ -22,7 +22,7 @@ import { stillGate } from "./reveal";
 // One per word, in order. `pad` varies the Strips' lengths, `tilt` is in degrees.
 const STRIPS = [
   { href: "https://videos.keytoheavensgate.me", tilt: -1.2, pad: 6 },
-  { href: "/archive", tilt: 1.4, pad: 2.25 },
+  { href: "/peripherals", tilt: 1.4, pad: 2.75 },
   { href: "/about", tilt: -0.6, pad: 3 },
   { href: "/contact", tilt: 1, pad: 7.5 },
 ].map((s, i) => ({ word: WORDS[i], ...s }));
@@ -30,9 +30,9 @@ const STUCK = 8000; // ms the way waits, through, for the next page before it gi
 const REVEAL = 300; // ms for a pointed-at Strip's word to turn readable
 
 /** A clip-path with torn left and right ends, the same jags every time for one `seed`. */
-function torn(seed: number) {
-  // The shaders' usual sin hash: a stable pseudo-random jag, 1-10 px in, for each point.
-  const jag = (k: number) => 1 + ((Math.abs(Math.sin(seed * 12.9898 + k * 78.233)) * 43758.5453) % 1) * 9;
+export function torn(seed: number, maxJag = 9) {
+  // The shaders' usual sin hash: a stable pseudo-random jag, 1-(1+maxJag) px in, for each point.
+  const jag = (k: number) => 1 + ((Math.abs(Math.sin(seed * 12.9898 + k * 78.233)) * 43758.5453) % 1) * maxJag;
   const ys = Array.from({ length: 9 }, (_, k) => (k / 8) * 100);
   const right = ys.map((y, k) => `calc(100% - ${jag(k).toFixed(1)}px) ${y}%`);
   const left = ys.map((y, k) => `${jag(k + 9).toFixed(1)}px ${100 - y}%`);

@@ -1,5 +1,5 @@
-// The Menu's words (placeholders), one per Strip, each carved round its own Band.
-export const WORDS = ["videos", "archive", "about", "contact"];
+// The Menu's words, one per Strip, each carved round its own Band.
+export const WORDS = ["videos", "peripherals", "about", "contact"];
 
 /**
  * The Strip pointed at, for its Band to level out: the Menu writes it, the scene reads it each frame. `left` is when the Menu

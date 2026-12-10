@@ -23,10 +23,11 @@ function titleAt(ms: number) {
 }
 
 /**
- * The page's only words: "keytoheavensgate", written in Gate Script, turning readable, then deleted, on a loop.
- * `home`: it links back to the Front Page (on the Lost Page).
+ * The site's title: "keytoheavensgate", written in Gate Script, turning readable, then deleted, on a loop.
+ * `home`: it links back to the Front Page (on the Lost Page and Peripherals Page).
+ * `flow`: renders in document flow inside a scrollable page header instead of fixed to the viewport.
  */
-export function Title({ home = false }: { home?: boolean }) {
+export function Title({ home = false, flow = false }: { home?: boolean; flow?: boolean }) {
   // null: the readable word, still. That is the first paint, and all that reduced motion ever shows.
   const [ms, setMs] = useState<number | null>(null);
   const [run, setRun] = useState(() => ({ word: way.word, start: way.start }));
@@ -99,20 +100,24 @@ export function Title({ home = false }: { home?: boolean }) {
       {!still && <span aria-hidden className="ml-0.5 h-5 w-px bg-current [animation:caret_1s_steps(1)_infinite]" />}
     </>
   );
-  // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the h1.
+  // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the heading.
+  const Tag = flow ? "div" : "h1";
+  const placement = flow
+    ? "relative z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:h-28"
+    : "fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28";
   return (
-    <h1
+    <Tag
       aria-label={home ? undefined : WORD}
-      className={`fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28 ${run.word ? "pointer-events-none" : ""}`}
+      className={`${placement} ${run.word ? "pointer-events-none" : ""}`}
       style={wayStyle}
     >
       {home ? (
-        <Link href="/" aria-label={WORD} className="flex h-full items-center">
+        <Link href="/" aria-label={WORD} className="flex h-full items-center outline-none focus-visible:underline">
           {letters}
         </Link>
       ) : (
         letters
       )}
-    </h1>
+    </Tag>
   );
 }
