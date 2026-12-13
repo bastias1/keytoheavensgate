@@ -17,3 +17,17 @@ The Front Page of Heavensgate: one wordless 3D page at `keytoheavensgate.me`. Th
 
 - No visible text except the title and the Menu. No routes beyond `/` until the user asks (the Menu's unbuilt destinations show the Lost Page).
 - Add a package only after judging three.js and the installed ones can't do the job, and say why in the commit.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues for `bastias1/keytoheavensgate` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.

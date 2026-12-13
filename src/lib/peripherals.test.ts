@@ -5,23 +5,34 @@ import path from "node:path";
 import test from "node:test";
 import { PERIPHERALS } from "../data/peripherals.ts";
 import {
-  computeModelFraming,
   computeSwipeVelocity,
   dampSheetDrag,
-  shouldAutoRotate,
+  parsePeripheralNotes,
   shouldDismissSheet,
   stepPeripheralIndex,
   validatePeripheral,
   validatePeripherals,
 } from "./peripherals.ts";
 
-test("manifest validation accepts valid 2D-only and 3D-enabled peripherals", () => {
+test("notes support inline and multiline lists between plain paragraphs", () => {
+  assert.deepEqual(parsePeripheralNotes("Setup:\r\n  * Case\r\n* Switches * Keycaps\n\nSpare parts: 2 * 3"), [
+    "Setup:",
+    ["Case", "Switches", "Keycaps"],
+    "Spare parts: 2 * 3",
+  ]);
+});
+
+test("notes skip empty bullets and keep unmarked text as prose", () => {
+  assert.deepEqual(parsePeripheralNotes("*\n *   \n*Eartips\n* Cable *"), [["Eartips", "Cable"]]);
+  assert.deepEqual(parsePeripheralNotes("Case, switches + keycaps"), ["Case, switches + keycaps"]);
+});
+
+test("manifest validation accepts image entries with or without notes", () => {
   const valid = [
     {
       name: "Logitech G Pro X Superlight 2",
       category: "Mouse",
       image: "/peripherals/mouse.webp",
-      model: "/peripherals/mouse.glb",
       notes: "Light enough to disappear in the hand.",
       specs: [
         { label: "Weight", value: "60 g" },
@@ -49,12 +60,10 @@ test("manifest validation rejects missing required fields, bad paths, and out-of
       name: "Board",
       category: "Keyboard",
       image: "https://example.com/board.webp",
-      model: "/peripherals/board.obj",
     },
     0,
   );
   assert.ok(badAssets.some((e) => /image/i.test(e)));
-  assert.ok(badAssets.some((e) => /model/i.test(e)));
 
   const outOfScope = validatePeripheral(
     {
@@ -167,70 +176,47 @@ test("bottom-sheet dismissal responds to distance threshold or downward flick ve
   assert.equal(shouldDismissSheet(95, 0, 280), true);
 });
 
-test("3D auto-framing centers and normalizes models regardless of export scale or origin", () => {
-  // Exported in millimeters far from the origin: 64 × 38 × 120 mm.
-  const bounds = {
-    min: { x: 100, y: 200, z: -50 },
-    max: { x: 164, y: 238, z: 70 },
-  };
-  const wide = computeModelFraming(bounds, 36, 1.5);
-  const tall = computeModelFraming(bounds, 36, 0.7);
-
-  // Largest dimension (120) normalizes to 2.0 -> scale = 1/60.
-  assert.ok(Math.abs(wide.scale - 2 / 120) < 1e-6);
-
-  // Applying scale + offset places the bounding box center at (0, 0, 0).
-  const cx = ((bounds.min.x + bounds.max.x) / 2) * wide.scale + wide.offset.x;
-  const cy = ((bounds.min.y + bounds.max.y) / 2) * wide.scale + wide.offset.y;
-  const cz = ((bounds.min.z + bounds.max.z) / 2) * wide.scale + wide.offset.z;
-  assert.ok(Math.abs(cx) < 1e-6 && Math.abs(cy) < 1e-6 && Math.abs(cz) < 1e-6);
-
-  // Ground shadow sits at or just beneath the scaled bottom face (-(38 * 2/120) / 2 = -0.3167).
-  const bottomY = -((38 * wide.scale) / 2);
-  assert.ok(wide.shadowY <= bottomY && wide.shadowY > bottomY - 0.08);
-
-  // Narrow portrait aspect needs a farther camera distance than a wider viewport to avoid horizontal clipping.
-  const wideDist = Math.hypot(wide.cameraPosition.x, wide.cameraPosition.y, wide.cameraPosition.z);
-  const tallDist = Math.hypot(tall.cameraPosition.x, tall.cameraPosition.y, tall.cameraPosition.z);
-  assert.ok(Math.abs(wideDist - wide.cameraDistance) < 1e-6);
-  assert.ok(tallDist > wideDist);
-
-  // Degenerate zero-size bounds remain finite and safe.
-  const empty = computeModelFraming({ min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } }, 36, 1);
-  assert.ok(Number.isFinite(empty.scale) && empty.scale > 0);
-  assert.ok(Number.isFinite(empty.cameraDistance) && empty.cameraDistance > 0);
+test("manifest rejects model and scan fields even with a valid image", () => {
+  const errors = validatePeripheral({
+    name: "Keyboard",
+    category: "Keyboard",
+    image: "/peripherals/keyboard.webp",
+    model: "/peripherals/keyboard.glb",
+    scanUrl: "https://example.com/scan",
+  }, 0);
+  assert.ok(errors.some((error) => error.includes('unexpected field "model"')));
+  assert.ok(errors.some((error) => error.includes('unexpected field "scanUrl"')));
 });
 
-test("3D turntable auto-rotation runs only when ready, not dragging, and motion is not reduced", () => {
-  assert.equal(shouldAutoRotate({ isReady: true, isDragging: false, reducedMotion: false }), true);
-  assert.equal(shouldAutoRotate({ isReady: false, isDragging: false, reducedMotion: false }), false);
-  assert.equal(shouldAutoRotate({ isReady: true, isDragging: true, reducedMotion: false }), false);
-  assert.equal(shouldAutoRotate({ isReady: true, isDragging: false, reducedMotion: true }), false);
+test("a 3D asset cannot be used in place of a peripheral image", () => {
+  const errors = validatePeripheral({ name: "Mouse", category: "Mouse", image: "/peripherals/mouse.glb" }, 0);
+  assert.ok(errors.some((error) => error.includes('"image"')));
 });
 
-test("committed peripherals manifest is valid, covers 2D and 3D paths, and every asset file exists", () => {
+test("an optional short name cannot leave an index row blank", () => {
+  const entry = { name: "Example Board", category: "Keyboard", image: "/peripherals/keys.webp" };
+  assert.deepEqual(validatePeripheral({ ...entry, shortName: "Board" }, 0), []);
+  assert.ok(validatePeripheral({ ...entry, shortName: "  " }, 0).some((error) => error.includes('"shortName"')));
+});
+
+test("optional spec sheet images must also be local images", () => {
+  const keyboard = { name: "Keyboard", category: "Keyboard", image: "/peripherals/keys.webp" };
+  for (const sheetImage of ["https://example.com/keys.webp", "/peripherals/keys.glb", null]) {
+    const errors = validatePeripheral({ ...keyboard, sheetImage }, 0);
+    assert.ok(errors.some((error) => error.includes('"sheetImage"')));
+  }
+});
+
+test("every listed orbit and spec sheet image exists and is nonempty", () => {
   assert.deepEqual(validatePeripherals(PERIPHERALS), []);
   assert.ok(PERIPHERALS.length >= 3 && PERIPHERALS.length <= 25);
-  assert.ok(PERIPHERALS.some((p) => p.model !== undefined), "manifest includes at least one 3D peripheral");
-  assert.ok(PERIPHERALS.some((p) => p.model === undefined), "manifest includes at least one 2D-only peripheral");
 
   const publicDir = path.resolve(import.meta.dirname, "../../public");
-  for (const peripheral of PERIPHERALS) {
-    const imgPath = path.join(publicDir, peripheral.image);
-    assert.ok(fs.existsSync(imgPath), `missing image asset: ${peripheral.image}`);
-    assert.ok(fs.statSync(imgPath).size > 0, `empty image asset: ${peripheral.image}`);
-
-    if (peripheral.model) {
-      const modelPath = path.join(publicDir, peripheral.model);
-      assert.ok(fs.existsSync(modelPath), `missing model asset: ${peripheral.model}`);
-      const header = Buffer.alloc(4);
-      const fd = fs.openSync(modelPath, "r");
-      try {
-        fs.readSync(fd, header, 0, 4, 0);
-      } finally {
-        fs.closeSync(fd);
-      }
-      assert.equal(header.toString("ascii"), "glTF", `invalid GLB magic header: ${peripheral.model}`);
+  for (const { image, sheetImage } of PERIPHERALS) {
+    for (const asset of sheetImage ? [image, sheetImage] : [image]) {
+      const imgPath = path.join(publicDir, asset);
+      assert.ok(fs.existsSync(imgPath), `missing image asset: ${asset}`);
+      assert.ok(fs.statSync(imgPath).size > 0, `empty image asset: ${asset}`);
     }
   }
 });

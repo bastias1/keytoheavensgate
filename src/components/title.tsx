@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useContext, useEffect, useState } from "react";
 import { tune } from "@/scene/tune";
-import { easeInOut, easeOut, onWayChange, way, wayNow } from "@/scene/way";
+import { easeInOut, easeOut, way } from "@/scene/way";
+import { WayFrame, playWay } from "./menu";
 import { stillGate } from "./reveal";
 
 const WORD = "keytoheavensgate";
@@ -30,8 +31,7 @@ function titleAt(ms: number) {
 export function Title({ home = false, flow = false, as = "h1" }: { home?: boolean; flow?: boolean; as?: "h1" | "div" }) {
   // null: the readable word, still. That is the first paint, and all that reduced motion ever shows.
   const [ms, setMs] = useState<number | null>(null);
-  const [run, setRun] = useState(() => ({ word: way.word, start: way.start }));
-  const [p, setP] = useState(0);
+  const { chosen, progress: p } = useContext(WayFrame);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -39,26 +39,6 @@ export function Title({ home = false, flow = false, as = "h1" }: { home?: boolea
     const id = setInterval(() => setMs(performance.now() - start), 40);
     return () => clearInterval(id);
   }, []);
-
-  // Zero rAF loops at rest: wake only while a way through is actively playing.
-  useEffect(() => {
-    const sync = () => {
-      setRun({ word: way.word, start: way.start });
-      if (!way.word) setP(0);
-    };
-    return onWayChange(sync);
-  }, []);
-
-  useEffect(() => {
-    if (!run.word || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let id = 0;
-    const tick = () => {
-      setP(wayNow());
-      if (way.word) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [run.word, run.start]);
 
   let wayStyle: CSSProperties | undefined;
   if (p > 0) {
@@ -108,11 +88,20 @@ export function Title({ home = false, flow = false, as = "h1" }: { home?: boolea
   return (
     <Tag
       aria-label={home ? undefined : WORD}
-      className={`${placement} ${run.word ? "pointer-events-none" : ""}`}
+      className={`${placement} ${chosen ? "pointer-events-none" : ""}`}
       style={wayStyle}
     >
       {home ? (
-        <Link href="/" aria-label={WORD} className="flex h-full items-center outline-none focus-visible:underline">
+        <Link
+          href="/"
+          aria-label={WORD}
+          className="flex h-full items-center outline-none focus-visible:underline"
+          onNavigate={(event) => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            event.preventDefault();
+            if (!document.documentElement.dataset.arrival) playWay("home", "/");
+          }}
+        >
           {letters}
         </Link>
       ) : (

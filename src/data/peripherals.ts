@@ -2,54 +2,48 @@ import type { Peripheral } from "../lib/peripherals.ts";
 
 /**
  * Manually ordered Peripherals shown on the Peripherals Page (`/peripherals`).
- * Add, reorder, or remove entries here and place corresponding `.webp` images and optional `.glb`
- * models in `public/peripherals/`.
+ * Add, reorder, or remove entries here and place corresponding images in `public/peripherals/`.
  */
 export const PERIPHERALS: readonly Peripheral[] = [
   {
-    name: "Razer Viper V3 Pro",
+    name: "G-Wolves HTX Ultra 8K",
     category: "Mouse",
-    image: "/peripherals/viper-v3-pro.webp",
-    model: "/peripherals/viper-v3-pro.glb",
-    notes:
-      "Neutral symmetrical hump with crisp optical clicks and zero flex. Light enough that micro-adjustments feel effortless over long sessions.",
-    specs: [
-      { label: "Weight", value: "54 g" },
-      { label: "Sensor", value: "Focus Pro 35K Gen-2" },
-      { label: "Polling", value: "8000 Hz wireless" },
-      { label: "Skates", value: "100% PTFE" },
-    ],
+    image: "/peripherals/htx-ultra-8k.webp",
+    sheetImage: "/peripherals/htx-ultra-8k-angled.webp",
+    notes: "* Westlab Oranges/ Cream skates * Westlab PU Griptape",
   },
   {
-    name: "Wooting 60HE+",
+    name: "Everglide AE64 Max",
     category: "Keyboard",
-    image: "/peripherals/wooting-60he.webp",
-    model: "/peripherals/wooting-60he.glb",
-    notes:
-      "Housed in an anodized slate aluminum case with blank monochrome PBT caps. Rapid Trigger set low for movement keys and deeper on modifiers to avoid misfires.",
-    specs: [
-      { label: "Layout", value: "60% ANSI" },
-      { label: "Switches", value: "Lekker L45 Hall-effect" },
-      { label: "Actuation", value: "0.1–4.0 mm adjustable" },
-      { label: "Case", value: "CNC aluminum, 6° angle" },
-    ],
+    image: "/peripherals/ae64-max.webp",
+    sheetImage: "/peripherals/ae64-max-angled.webp",
+    notes: "*Chinese Holy60 Case * UR Ice Ultra switches * 12$ Chinese WOB Red Japanese Keycaps (They have a slight purple tint)",
   },
   {
-    name: "Artisan Ninja FX Zero Soft",
+    name: "MelGeek MADE68 Pro Elements Edition (Air)",
+    shortName: "MADE68 Pro (Air)",
+    category: "Keyboard",
+    image: "/peripherals/made68-pro-air.webp",
+    sheetImage: "/peripherals/made68-pro-air-views.webp",
+    notes: "*Switches: Huano Glass Jade",
+  },
+  {
+    name: "WALLHACK SP-005 Miku-OS Edition",
+    shortName: "SP-005 Miku-OS",
     category: "Mousepad",
-    image: "/peripherals/artisan-zero.webp",
-    notes:
-      "Balanced woven cloth with consistent static and dynamic friction. Sits completely flat on the desk with stitched edges tucked just below the weave.",
+    image: "/peripherals/sp-005-miku-os.webp",
+    notes: "*Glasspad",
   },
   {
-    name: "Sennheiser HD 490 Pro",
-    category: "Headphones",
-    image: "/peripherals/hd-490-pro.webp",
-    specs: [
-      { label: "Design", value: "Open-back circumaural" },
-      { label: "Impedance", value: "130 Ω" },
-      { label: "Weight", value: "260 g (without cable)" },
-      { label: "Pads", value: "Velour producing pads" },
-    ],
+    name: "Elite5 Noctis",
+    category: "Mousepad",
+    image: "/peripherals/elite5-noctis.webp",
+    notes: "*Silicone Speed Pad",
+  },
+  {
+    name: "TimeEar Blossoms",
+    category: "IEMs",
+    image: "/peripherals/timeear-blossoms.webp",
+    notes: "*NICEHCK P03 Eartips * NICEHCK BlackDawn Cable",
   },
 ];

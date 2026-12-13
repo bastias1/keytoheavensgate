@@ -10,6 +10,9 @@ import {
   easeInOut,
   easeOut,
   holdbeat,
+  resetWay,
+  startWay,
+  way,
   wayAt,
   wayEndColor,
 } from "./way.ts";
@@ -25,6 +28,23 @@ test("the way through plays, holds, then rewinds to the page", () => {
 test("going after, it stays through instead of rewinding", () => {
   assert.equal(wayAt(1, 2, true), 0.5);
   assert.equal(wayAt(10, 2, true), 1);
+});
+
+test("history resumes once after the way clears, never on a later click", () => {
+  let resumes = 0;
+  const home = { word: "home", href: "/", kind: "H", polarity: "dark", d: WAY_DEFAULTS.H, go: true } as const;
+  const resumeTraversal = () => {
+    assert.equal(way.word, "");
+    resumes++;
+  };
+  assert.ok(startWay({ ...home, resumeTraversal }));
+  assert.equal(startWay(home), false);
+  assert.equal(resumes, 0);
+  resetWay();
+  assert.equal(resumes, 1);
+  assert.ok(startWay(home));
+  resetWay();
+  assert.equal(resumes, 1);
 });
 
 test("$animate curves hit exact endpoints and preserve monotonicity", () => {

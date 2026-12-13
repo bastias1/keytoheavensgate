@@ -50,6 +50,7 @@ export const way = {
   d: 2.4,
   start: 0,
   go: false,
+  resumeTraversal: undefined as (() => void) | undefined,
   lost: false,
 };
 
@@ -72,6 +73,7 @@ export function startWay(opts: {
   polarity: WayPolarity;
   d: number;
   go: boolean;
+  resumeTraversal?: () => void;
 }) {
   if (way.word) return false;
   Object.assign(way, { ...opts, start: performance.now() });
@@ -82,10 +84,13 @@ export function startWay(opts: {
 /** Clears active way state (on rewind completion or `pageshow` bfcache restore). */
 export function resetWay() {
   if (!way.word && way.start === 0) return;
+  const resumeTraversal = way.resumeTraversal;
+  way.resumeTraversal = undefined;
   way.word = "";
   way.href = "";
   way.start = 0;
   for (const fn of listeners) fn();
+  resumeTraversal?.();
 }
 
 /** Terminal curtain hex colour (`#000000` or `#ffffff`) for `kind` under `polarity`. */
@@ -97,8 +102,17 @@ export function wayEndColor(kind: WayKind, polarity: WayPolarity = way.polarity)
   return "#ffffff";
 }
 
+let arrivalTimeout: number | undefined;
+
+export function coverArrival() {
+  document.documentElement.dataset.arrival = "wait";
+  window.clearTimeout(arrivalTimeout);
+  arrivalTimeout = window.setTimeout(arrive, 3000);
+}
+
 /** Uncovers a page the way through led to (the tapes over it: `Arrival` in `menu.tsx`); on any other page it does nothing. */
 export function arrive() {
+  window.clearTimeout(arrivalTimeout);
   const { dataset } = document.documentElement;
   if (dataset.arrival) dataset.arrival = "go";
 }
