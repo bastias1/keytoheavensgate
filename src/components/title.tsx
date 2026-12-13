@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useContext, useEffect, useState } from "react";
 import { tune } from "@/scene/tune";
-import { easeInOut, easeOut, onWayChange, way, wayNow } from "@/scene/way";
+import { easeInOut, easeOut, way } from "@/scene/way";
+import { WayFrame, playWay } from "./menu";
 import { stillGate } from "./reveal";
 
 const WORD = "keytoheavensgate";
@@ -23,14 +24,14 @@ function titleAt(ms: number) {
 }
 
 /**
- * The page's only words: "keytoheavensgate", written in Gate Script, turning readable, then deleted, on a loop.
- * `home`: it links back to the Front Page (on the Lost Page).
+ * The site's title: "keytoheavensgate", written in Gate Script, turning readable, then deleted, on a loop.
+ * `home`: it links back to the Front Page (on the Lost Page and Peripherals Page).
+ * `flow`: renders in document flow inside a scrollable page header instead of fixed to the viewport.
  */
-export function Title({ home = false }: { home?: boolean }) {
+export function Title({ home = false, flow = false, as = "h1" }: { home?: boolean; flow?: boolean; as?: "h1" | "div" }) {
   // null: the readable word, still. That is the first paint, and all that reduced motion ever shows.
   const [ms, setMs] = useState<number | null>(null);
-  const [run, setRun] = useState(() => ({ word: way.word, start: way.start }));
-  const [p, setP] = useState(0);
+  const { chosen, progress: p } = useContext(WayFrame);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -38,26 +39,6 @@ export function Title({ home = false }: { home?: boolean }) {
     const id = setInterval(() => setMs(performance.now() - start), 40);
     return () => clearInterval(id);
   }, []);
-
-  // Zero rAF loops at rest: wake only while a way through is actively playing.
-  useEffect(() => {
-    const sync = () => {
-      setRun({ word: way.word, start: way.start });
-      if (!way.word) setP(0);
-    };
-    return onWayChange(sync);
-  }, []);
-
-  useEffect(() => {
-    if (!run.word || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let id = 0;
-    const tick = () => {
-      setP(wayNow());
-      if (way.word) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [run.word, run.start]);
 
   let wayStyle: CSSProperties | undefined;
   if (p > 0) {
@@ -99,20 +80,33 @@ export function Title({ home = false }: { home?: boolean }) {
       {!still && <span aria-hidden className="ml-0.5 h-5 w-px bg-current [animation:caret_1s_steps(1)_infinite]" />}
     </>
   );
-  // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the h1.
+  // The letters are hidden from screen readers, so the name sits on the link when there is one, else on the heading.
+  const Tag = as;
+  const placement = flow
+    ? "relative z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:h-28"
+    : "fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28";
   return (
-    <h1
+    <Tag
       aria-label={home ? undefined : WORD}
-      className={`fixed top-2 left-4 z-10 flex h-20 items-center text-lg font-medium tracking-[0.02em] sm:top-3 sm:left-8 sm:h-28 ${run.word ? "pointer-events-none" : ""}`}
+      className={`${placement} ${chosen ? "pointer-events-none" : ""}`}
       style={wayStyle}
     >
       {home ? (
-        <Link href="/" aria-label={WORD} className="flex h-full items-center">
+        <Link
+          href="/"
+          aria-label={WORD}
+          className="flex h-full items-center outline-none focus-visible:underline"
+          onNavigate={(event) => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            event.preventDefault();
+            if (!document.documentElement.dataset.arrival) playWay("home", "/");
+          }}
+        >
           {letters}
         </Link>
       ) : (
         letters
       )}
-    </h1>
+    </Tag>
   );
 }

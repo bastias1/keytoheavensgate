@@ -56,3 +56,14 @@ _Avoid_: Button, link, menu item, tab
 **Arrival**:
 How a page opens when a Strip led to it: covered by the way through's black tapes, which pull away.
 _Avoid_: Intro, page transition
+
+**Peripherals Page**:
+The public page where the desk and gaming hardware the site owner uses regularly orbits the **Ophanim**, reached from its **Strip** in the **Menu**.
+_Avoid_: Gear page, setup page, catalog, store
+
+**Peripheral**:
+A single piece of personal desk or gaming hardware shown on the Peripherals Page — such as a mouse, keyboard, mousepad, or audio gear.
+_Avoid_: Product, item, gadget
+
+**Spec Sheet**:
+A short introduction to one **Peripheral**: its brand, model name and any notes from the site owner.

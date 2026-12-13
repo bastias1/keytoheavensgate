@@ -1,0 +1,154 @@
+.study {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 34% 66%;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 6cqw 2cqw;
+}
+
+.index h2 {
+  margin-bottom: 3.5cqh;
+  font-size: min(4.8cqw, 9cqh);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.07em;
+}
+
+.index button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: max(76px, 26%) minmax(0, 1fr) auto;
+  gap: 0.55em;
+  align-items: center;
+  min-height: clamp(44px, 6cqh, 66px);
+  text-align: left;
+  font-size: clamp(15px, 1.55cqw, 26px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.index button + button:has(small) {
+  margin-top: 1cqh;
+  padding-top: 1cqh;
+  box-sizing: content-box;
+}
+
+.index button small {
+  font-size: max(10px, 0.56em);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #394554;
+}
+
+.index button span { grid-column: 2; }
+.index button svg {
+  width: 0.85em;
+  margin-right: 0.35em;
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+}
+
+.index button:is(:focus-visible, :active, [data-active]) svg { opacity: 1; transform: none; }
+.index button[data-keyboard] span { text-decoration: underline; text-underline-offset: 0.22em; }
+.wheel:has(.center[data-rendered]) button.mount:focus-visible { outline: none; }
+
+.field {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  container-type: size;
+}
+
+.wheel {
+  position: relative;
+  isolation: isolate;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, white, #fff9 50%, transparent);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.center:not([data-rendered]) {
+  background: url("/still.webp") center / 130% auto no-repeat;
+  mask-image: radial-gradient(closest-side, black 55%, transparent 80%);
+  mix-blend-mode: multiply;
+}
+
+.mount {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateX(185%) rotate(calc(-1 * var(--angle)));
+}
+
+.mount img {
+  object-fit: contain;
+  scale: 0.9;
+  filter: drop-shadow(0 0.8cqmin 0.7cqmin rgb(23 25 28 / 18%));
+}
+.mount[data-active], .center:not([data-rendered]) ~ .mount:is(:focus-visible, :active) { --halo: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .index button:hover svg { opacity: 1; transform: none; }
+  .center:not([data-rendered]) ~ .mount:hover { --halo: 1; }
+}
+
+.mount[data-held]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% + var(--reach));
+  border-radius: 100vmax;
+  transform-origin: 10cqmin center;
+  transform: rotate(var(--bearing)) scale(var(--grip));
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .study {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0 4cqw 3cqh;
+  }
+  .field { grid-row: 1; }
+  .index { width: min(100%, 490px); justify-self: center; padding-inline: 3cqw; }
+  .index h2 { margin-bottom: 2cqh; font-size: clamp(30px, 8cqw, 52px); }
+  .index button { min-height: clamp(44px, 5.6cqh, 58px); font-size: clamp(16px, 4.2cqw, 20px); }
+  .index button + button:has(small) { margin-top: 0.5cqh; padding-top: 0.5cqh; }
+}
+
+@media (max-aspect-ratio: 1/1) and (min-height: 700px) {
+  .study { padding-bottom: max(3cqh, 60px); }
+}
+
+@media (orientation: landscape) and (max-height: 580px) {
+  .study { grid-template-columns: 43% 55%; }
+  .index { margin-top: 68px; max-height: calc(100% - 68px); overflow-y: auto; }
+  .index h2 { font-size: 28px; margin-bottom: 8px; }
+  .index button + button:has(small) { margin-top: 0; padding-top: 0; box-sizing: border-box; }
+  .index button:focus-visible { outline-offset: -2px; }
+}
+
+@media (orientation: landscape) and (max-height: 380px) {
+  .index { margin-top: 56px; max-height: calc(100% - 56px); }
+  .index h2 { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index button svg { transition: none; }
+}

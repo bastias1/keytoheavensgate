@@ -1,12 +1,15 @@
 "use client";
 
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { type CSSProperties, type ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react";
 import { WORDS, point } from "@/scene/echo";
 import { STAR } from "@/scene/symbol";
 import { tune, tuning } from "@/scene/tune";
 import {
   HOLD,
   STAGGER_OFFSETS,
+  arrive,
+  coverArrival,
   easeInOut,
   easeOut,
   onWayChange,
@@ -18,26 +21,18 @@ import {
   wayNow,
 } from "@/scene/way";
 import { stillGate } from "./reveal";
+import { torn } from "./torn";
 
 // One per word, in order. `pad` varies the Strips' lengths, `tilt` is in degrees.
 const STRIPS = [
   { href: "https://videos.keytoheavensgate.me", tilt: -1.2, pad: 6 },
-  { href: "/archive", tilt: 1.4, pad: 2.25 },
+  { href: "/peripherals", tilt: 1.4, pad: 2.75 },
   { href: "/about", tilt: -0.6, pad: 3 },
   { href: "/contact", tilt: 1, pad: 7.5 },
 ].map((s, i) => ({ word: WORDS[i], ...s }));
 const STUCK = 8000; // ms the way waits, through, for the next page before it gives this one back
 const REVEAL = 300; // ms for a pointed-at Strip's word to turn readable
-
-/** A clip-path with torn left and right ends, the same jags every time for one `seed`. */
-function torn(seed: number) {
-  // The shaders' usual sin hash: a stable pseudo-random jag, 1-10 px in, for each point.
-  const jag = (k: number) => 1 + ((Math.abs(Math.sin(seed * 12.9898 + k * 78.233)) * 43758.5453) % 1) * 9;
-  const ys = Array.from({ length: 9 }, (_, k) => (k / 8) * 100);
-  const right = ys.map((y, k) => `calc(100% - ${jag(k).toFixed(1)}px) ${y}%`);
-  const left = ys.map((y, k) => `${jag(k + 9).toFixed(1)}px ${100 - y}%`);
-  return `polygon(${[...right, ...left].join(",")})`;
-}
+export const WayFrame = createContext({ chosen: "", progress: 0 });
 
 /** A Strip's word: Gate Script at rest; `on`, it turns readable with the title's flicker. Remount it to replay. */
 function Word({ word, on }: { word: string; on: boolean }) {
@@ -249,7 +244,7 @@ const LEAVING = [
  * draws. `data-arrival` on <html> runs it (set in `layout.tsx`, styled in `globals.css`), so it covers the first paint
  * and moves without React.
  */
-export function Arrival() {
+function Arrival() {
   return (
     <div
       aria-hidden
@@ -267,10 +262,9 @@ export function Arrival() {
 
 /** The Menu: the column of Strips under the title, real links, read by their names. Desktop only: hidden on narrow and touch screens. */
 export function Menu() {
-  const [run, setRun] = useState(() => ({ word: way.word, start: way.start })); // the Strip whose way through plays
-  const [p, setP] = useState(0); // how far through it is
+  const router = useRouter();
+  const { chosen, progress } = useContext(WayFrame);
   const [reduce, setReduce] = useState(false);
-  const chosen = run.word;
 
   useEffect(() => {
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -280,34 +274,131 @@ export function Menu() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Stay synced with both Strip clicks and `?tune`'s "play preview" button.
-  useEffect(() => {
-    const sync = () => {
-      setRun({ word: way.word, start: way.start });
-      if (!way.word) setP(0);
-    };
-    return onWayChange(sync);
-  }, []);
-
   /** Plays the way through, then goes to `href`; while tuning it rewinds instead, unless `goAfter`. */
   const choose = (word: string, href: string) => {
-    startWay({
-      word,
-      href,
-      kind: tune.way,
-      polarity: tune.wayPolarity,
-      d: tune.wayDuration,
-      go: tune.goAfter || !tuning(),
-    });
+    if (document.documentElement.dataset.arrival) return;
+    if (href === "/peripherals") router.prefetch(href);
+    playWay(word, href, { go: tune.goAfter || !tuning() });
   };
+
+  const chosenIndex = STRIPS.findIndex((strip) => strip.word === chosen);
+  return (
+    <nav
+      aria-label="Menu"
+      className={`fixed top-36 left-8 z-10 flex flex-col items-start gap-2.5 max-md:hidden pointer-coarse:hidden ${chosen ? "pointer-events-none" : ""}`}
+    >
+      {STRIPS.map((strip, index) => (
+        <Strip
+          key={strip.word}
+          {...strip}
+          seed={index + 1}
+          unChosenIndex={chosenIndex >= 0 && index > chosenIndex ? index - 1 : index}
+          chosen={chosen}
+          p={progress}
+          reduce={reduce}
+          choose={() => choose(strip.word, strip.href)}
+        />
+      ))}
+    </nav>
+  );
+}
+
+export function playWay(word: string, href: string, options: { go?: boolean; resumeTraversal?: () => void } = {}) {
+  startWay({ word, href, kind: tune.way, polarity: tune.wayPolarity, d: tune.wayDuration, go: true, ...options });
+}
+
+type HistoryNavigation = Event & {
+  navigationType: string;
+  canIntercept: boolean;
+  destination: { sameDocument: boolean; url: string };
+  signal: AbortSignal;
+  intercept(options: { precommitHandler(): Promise<void> }): void;
+};
+
+function useHistoryTransitions() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const navigation = "navigation" in window && window.navigation instanceof EventTarget ? window.navigation : null;
+
+    function navigate(event: Event) {
+      const traversal = event as HistoryNavigation;
+      if (traversal.navigationType !== "traverse" || !traversal.destination.sameDocument) return;
+      if (!traversal.canIntercept || !traversal.cancelable || !("NavigationPrecommitController" in window)) return;
+      const href = new URL(traversal.destination.url).pathname;
+      if (href === pathname || reduce.matches || document.documentElement.dataset.arrival) return;
+      const word = href === "/" ? "home" : STRIPS.find((strip) => strip.href === href)?.word;
+      if (!word) return;
+
+      traversal.intercept({
+        precommitHandler: () => new Promise<void>((resumeTraversal) => {
+          resetWay();
+          playWay(word, href, { resumeTraversal });
+          traversal.signal.addEventListener("abort", () => {
+            if (way.resumeTraversal === resumeTraversal) resetWay();
+          }, { once: true });
+        }),
+      });
+    }
+
+    function pop() {
+      if (location.pathname === pathname) return;
+      resetWay();
+      if (!reduce.matches && tune.arrivalOn) coverArrival();
+    }
+
+    function restore(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      resetWay();
+      delete document.documentElement.dataset.arrival;
+      if (!reduce.matches && tune.arrivalOn) {
+        coverArrival();
+        requestAnimationFrame(arrive);
+      }
+    }
+
+    navigation?.addEventListener("navigate", navigate);
+    window.addEventListener("popstate", pop);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      navigation?.removeEventListener("navigate", navigate);
+      window.removeEventListener("popstate", pop);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [pathname]);
+}
+
+export function PageTransition({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [run, setRun] = useState(() => ({ word: way.word, start: way.start }));
+  const [progress, setProgress] = useState(0);
+  const chosen = run.word;
+  useHistoryTransitions();
+
+  useEffect(() => onWayChange(() => {
+    setRun({ word: way.word, start: way.start });
+    setProgress(0);
+  }), []);
 
   useEffect(() => {
     if (!run.word) return;
     let id = 0, stuck = 0;
     const tick = () => {
+      if (!way.word || way.start !== run.start) return;
       const elapsed = (performance.now() - way.start) / 1000;
-      setP(wayNow());
+      setProgress(wayNow());
       if (way.go && elapsed >= way.d) {
+        if (way.resumeTraversal) {
+          resetWay();
+          return;
+        }
+        if (way.href === "/" || way.href === "/peripherals") {
+          if (tune.arrivalOn) coverArrival();
+          router.push(way.href);
+          resetWay();
+          return;
+        }
         try {
           if (tune.arrivalOn) sessionStorage.arrival = way.href; // the page at that path opens with the arrival
         } catch {} // storage blocked: it opens without
@@ -332,50 +423,18 @@ export function Menu() {
       cancelAnimationFrame(id);
       clearTimeout(stuck);
     };
-  }, [run.word, run.start]);
+  }, [run.word, run.start, router]);
 
-  // Back from a page it went to, the browser may restore this one still through, or still arriving: start it on the page again.
-  useEffect(() => {
-    const back = (e: PageTransitionEvent) => {
-      if (!e.persisted) return;
-      resetWay();
-      setP(0);
-      delete document.documentElement.dataset.arrival;
-    };
-    addEventListener("pageshow", back);
-    return () => removeEventListener("pageshow", back);
-  }, []);
-
-  const chosenIndex = chosen ? STRIPS.findIndex((s) => s.word === chosen) : -1;
-  const slashIndex = chosenIndex >= 0 ? chosenIndex : 0;
+  const slashIndex = Math.max(0, STRIPS.findIndex((strip) => strip.word === chosen));
   const curtainColor = wayEndColor(way.kind, way.polarity);
-  const curtainOpacity = way.kind === "B" ? easeInOut(p, 0.78, 0.98) : easeOut(p, 0.92, 1);
+  const curtainOpacity = way.kind === "B" ? easeInOut(progress, 0.78, 0.98) : easeOut(progress, 0.92, 1);
 
   return (
     <>
-      <nav
-        aria-label="Menu"
-        className={`fixed top-36 left-8 z-10 flex flex-col items-start gap-2.5 max-md:hidden pointer-coarse:hidden ${chosen ? "pointer-events-none" : ""}`}
-      >
-        {STRIPS.map((s, i) => {
-          const unChosenIndex = chosenIndex >= 0 && i > chosenIndex ? i - 1 : i;
-          return (
-            <Strip
-              key={s.word}
-              {...s}
-              seed={i + 1}
-              unChosenIndex={unChosenIndex}
-              chosen={chosen}
-              p={p}
-              reduce={reduce}
-              choose={() => choose(s.word, s.href)}
-            />
-          );
-        })}
-      </nav>
+      <WayFrame value={{ chosen, progress }}>{children}</WayFrame>
       {/* Candidate H: full-screen torn-tape graphic slash takeover. */}
       {chosen && way.kind === "H" && (
-        <TornSlash word={chosen} seed={slashIndex + 1} nativeTilt={STRIPS[slashIndex].tilt} p={p} />
+        <TornSlash word={chosen} seed={slashIndex + 1} nativeTilt={STRIPS[slashIndex].tilt} p={progress} />
       )}
       {/* Terminal curtain handoff: latches cleanly at the end without washing out linear-HDR shader ways. */}
       {chosen && (
@@ -385,6 +444,7 @@ export function Menu() {
           style={{ background: curtainColor, opacity: curtainOpacity }}
         />
       )}
+      <Arrival />
     </>
   );
 }

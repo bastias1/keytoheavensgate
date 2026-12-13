@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Sans } from "next/font/google";
 import type { CSSProperties } from "react";
-import { Arrival } from "@/components/menu";
+import { PageTransition } from "@/components/menu";
 import { tune } from "@/scene/tune";
 import "./globals.css";
 
@@ -16,7 +16,8 @@ export const metadata: Metadata = {
 const ARRIVAL = `try {
   const to = sessionStorage.arrival, d = document.documentElement.dataset;
   delete sessionStorage.arrival;
-  if (to === location.pathname) {
+  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  if ((to === location.pathname || back) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     d.arrival = "wait";
     setTimeout(() => { if (d.arrival) d.arrival = "go"; }, 3000);
   }
@@ -33,8 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="h-full overflow-hidden">
         <script dangerouslySetInnerHTML={{ __html: ARRIVAL }} />
-        {children}
-        <Arrival />
+        <PageTransition>{children}</PageTransition>
       </body>
     </html>
   );

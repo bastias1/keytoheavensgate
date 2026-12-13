@@ -236,6 +236,8 @@ export function createBands(lost: boolean, dev = false) {
   const inkTone = new THREE.Color(), bandTone = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
   return {
     group,
+    get outer() { return spinners.filter(({ inner }) => !inner); },
+    get innerPivots() { return spinners.filter(({ inner }) => inner).map(({ pivot }) => pivot); },
     /** `dt` is zero under reduced motion, which freezes the bands and the Whispers. */
     update(dt: number) {
       const p = dt > 0 ? wayNow() : 0;
