@@ -60,10 +60,9 @@ export async function openPanel(lost: boolean, restart: () => void) {
         preview: () => {
           resetWay();
           const word = echo.word || WORDS[0];
-          const href = word === "VIDEOS" ? "https://videos.keytoheavensgate.me" : `/${word.toLowerCase()}`;
           startWay({
             word,
-            href,
+            href: `/${word}`,
             kind: tune.way,
             polarity: tune.wayPolarity,
             d: tune.wayDuration,

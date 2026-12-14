@@ -1,6 +1,6 @@
 # Heavensgate Front Page
 
-The public artwork at Heavensgate's bare domain. The video service itself has its own glossary in `bastias1/keytoheavensgate-video-web`.
+The public artwork at Heavensgate's bare domain. The video service itself has its own glossary in `bastias1/keytoheavensgate-videos`.
 
 **Front Page**:
 The public page at the bare domain, apart from the app: an artwork carrying the Heavensgate name and the Menu, its way in to the other pages.
@@ -67,3 +67,11 @@ _Avoid_: Product, item, gadget
 
 **Spec Sheet**:
 A short introduction to one **Peripheral**: its brand, model name and any notes from the site owner.
+
+**Projects Page**:
+The public page where software built by the site owner is presented, reached from its **Strip** in the **Menu**.
+_Avoid_: Portfolio, work page, showcase
+
+**Project**:
+A single software work presented on the **Projects Page**, with its visuals, technical notes, and links.
+_Avoid_: App, repo, portfolio entry, item
