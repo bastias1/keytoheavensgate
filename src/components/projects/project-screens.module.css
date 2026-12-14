@@ -1,0 +1,247 @@
+.gallery {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  width: min(100%, 60dvh * var(--ratio));
+  margin-inline: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.frame {
+  position: relative;
+  grid-area: 1 / 1 / 2 / -1;
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(31 42 51 / 16%), 0 3px 8px rgb(27 52 76 / 9%), 0 20px 50px -20px rgb(27 52 76 / 32%);
+}
+
+.gallery .preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+.edgePrev, .edgeNext {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: clamp(52px, 15%, 104px);
+  padding-inline: clamp(8px, 1.4vw, 14px);
+  color: white;
+  background: transparent;
+}
+
+.edgePrev::before, .edgeNext::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.edgePrev::before { background: linear-gradient(to right, rgb(10 16 22 / 36%), transparent); }
+.edgeNext::before { background: linear-gradient(to left, rgb(10 16 22 / 36%), transparent); }
+
+.edgePrev { left: 0; justify-content: flex-start; }
+.edgeNext { right: 0; justify-content: flex-end; }
+.edgePrev:focus-visible, .edgeNext:focus-visible { outline-offset: -3px; }
+.edgePrev:focus-visible::before, .edgeNext:focus-visible::before { opacity: 1; }
+.edgePrev:focus-visible .edgeBadge, .edgeNext:focus-visible .edgeBadge { opacity: 1; }
+
+.edgeBadge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(16 17 19 / 64%);
+  border: 1px solid rgb(255 255 255 / 26%);
+  backdrop-filter: blur(6px);
+  opacity: 0.78;
+}
+
+.edgeBadge svg { width: 18px; }
+
+.screen, .screen img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  user-select: none;
+}
+
+.preview .screen img {
+  width: 100%;
+  max-height: 60dvh;
+  aspect-ratio: var(--ratio);
+}
+
+.fallback { display: block; max-width: 42ch; margin-inline: auto; }
+.gallery svg { width: 21px; }
+
+.caption { display: contents; }
+.caption .counter { grid-area: 2 / 1; margin-top: 12px; }
+.caption p { grid-area: 2 / 2; color: var(--muted); margin-top: 12px; }
+.caption p strong { color: var(--ink); font-weight: 600; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counter { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.controls button, .close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+
+.previous { order: -1; }
+
+.expand {
+  grid-area: 2 / 3;
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-weight: 550;
+}
+
+.expand svg { width: 17px; }
+
+@media (max-width: 1030px) {
+  .gallery { margin-inline: auto; }
+}
+
+@media (max-width: 680px) {
+  .caption p { grid-area: 3 / 1 / 4 / -1; margin-top: 4px; }
+  .edgePrev, .edgeNext { width: clamp(46px, 18%, 72px); }
+  .edgeBadge { width: 32px; height: 32px; }
+}
+
+.lightbox {
+  --line: rgb(255 255 255 / 38%);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  border: none;
+  background: transparent;
+  color: white;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+
+.lightbox[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 12px;
+}
+
+.lightbox::backdrop { background: rgb(10 16 22 / 95%); }
+.gallery .lightbox button:focus-visible { outline-color: white; }
+
+.close {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 1;
+  background: rgb(16 17 19 / 84%);
+}
+
+.enlarged {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  pointer-events: none;
+}
+
+.enlarged .screen { width: min(100%, 100cqh * var(--ratio), 1440px); }
+.enlarged .screen img { width: 100%; aspect-ratio: var(--ratio); pointer-events: auto; }
+
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  width: min(100%, 1280px);
+  margin-inline: auto;
+}
+
+.legend > div:first-child { flex: 1 1 260px; }
+.legend h2 { font-size: 16px; font-weight: 600; }
+.legend p { color: #dce4ed; }
+.legend .controls { gap: 12px; }
+
+@media (min-aspect-ratio: 5/4) {
+  /* Leave room beside Close only when the image would reach its top edge. */
+  .enlarged .screen {
+    max-width: max(100% - 100px, (100cqh - 104px) * var(--ratio));
+  }
+  .legend { padding-inline: 12px; }
+}
+
+@media (max-height: 540px) {
+  .lightbox[open] { gap: 6px; padding-block: 8px; }
+  .legend { font-size: 12px; }
+  .legend h2 { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery[data-input="pointer"] :is(.controls button, .close, .expand, .edgeBadge) {
+    transition: transform 150ms var(--ease), opacity 150ms var(--ease);
+  }
+
+  .gallery[data-input="pointer"] :is(.edgePrev, .edgeNext)::before {
+    transition: opacity 160ms var(--ease);
+  }
+
+  .gallery[data-input="pointer"] :is(.controls button, .close, .expand):active {
+    transform: scale(0.97);
+  }
+
+  .gallery[data-input="pointer"] :is(.edgePrev, .edgeNext):active .edgeBadge {
+    transform: scale(0.92);
+  }
+
+  .gallery[data-input="pointer"][data-stepped="preview"] .preview .screen,
+  .gallery[data-input="pointer"][data-stepped="lightbox"] .lightbox .screen {
+    transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+    @starting-style {
+      opacity: 0.35;
+      transform: translate3d(var(--slide), 0, 0);
+    }
+  }
+
+  .lightbox[data-input="pointer"][open], .lightbox[data-input="pointer"]::backdrop {
+    transition: opacity 180ms var(--ease);
+    @starting-style { opacity: 0; }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .gallery[data-input="pointer"] :is(.controls button, .close):hover { border-color: currentColor; }
+  .gallery[data-input="pointer"] .expand:hover:not(:active) { transform: translateY(-2px); }
+  .gallery[data-input="pointer"] :is(.edgePrev, .edgeNext):hover::before { opacity: 1; }
+  .gallery[data-input="pointer"] :is(.edgePrev, .edgeNext):hover .edgeBadge { opacity: 1; transform: scale(1.06); }
+}

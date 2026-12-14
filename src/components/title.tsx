@@ -34,10 +34,26 @@ export function Title({ home = false, flow = false, as = "h1" }: { home?: boolea
   const { chosen, progress: p } = useContext(WayFrame);
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = performance.now();
-    const id = setInterval(() => setMs(performance.now() - start), 40);
-    return () => clearInterval(id);
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    let id: ReturnType<typeof setInterval> | undefined;
+    function sync() {
+      if (query.matches) {
+        if (id !== undefined) {
+          clearInterval(id);
+          id = undefined;
+        }
+        setMs(null);
+      } else if (id === undefined) {
+        const start = performance.now();
+        id = setInterval(() => setMs(performance.now() - start), 40);
+      }
+    }
+    sync();
+    query.addEventListener("change", sync);
+    return () => {
+      if (id !== undefined) clearInterval(id);
+      query.removeEventListener("change", sync);
+    };
   }, []);
 
   let wayStyle: CSSProperties | undefined;

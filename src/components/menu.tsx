@@ -25,11 +25,12 @@ import { torn } from "./torn";
 
 // One per word, in order. `pad` varies the Strips' lengths, `tilt` is in degrees.
 const STRIPS = [
-  { href: "https://videos.keytoheavensgate.me", tilt: -1.2, pad: 6 },
+  { href: "/projects", tilt: -1.2, pad: 6 },
   { href: "/peripherals", tilt: 1.4, pad: 2.75 },
   { href: "/about", tilt: -0.6, pad: 3 },
   { href: "/contact", tilt: 1, pad: 7.5 },
 ].map((s, i) => ({ word: WORDS[i], ...s }));
+const CLIENT_ROUTES = new Set(["/", "/projects", "/peripherals"]);
 const STUCK = 8000; // ms the way waits, through, for the next page before it gives this one back
 const REVEAL = 300; // ms for a pointed-at Strip's word to turn readable
 export const WayFrame = createContext({ chosen: "", progress: 0 });
@@ -277,7 +278,7 @@ export function Menu() {
   /** Plays the way through, then goes to `href`; while tuning it rewinds instead, unless `goAfter`. */
   const choose = (word: string, href: string) => {
     if (document.documentElement.dataset.arrival) return;
-    if (href === "/peripherals") router.prefetch(href);
+    if (CLIENT_ROUTES.has(href)) router.prefetch(href);
     playWay(word, href, { go: tune.goAfter || !tuning() });
   };
 
@@ -393,7 +394,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
           resetWay();
           return;
         }
-        if (way.href === "/" || way.href === "/peripherals") {
+        if (CLIENT_ROUTES.has(way.href)) {
           if (tune.arrivalOn) coverArrival();
           router.push(way.href);
           resetWay();
